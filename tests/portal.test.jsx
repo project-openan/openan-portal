@@ -70,6 +70,25 @@ test('header provides a reachable manager', async () => {
     await click(item);
     expect(node.querySelector('h2').textContent).toBe('Plugin Management');
 });
+test('grouped menu items get a Parent > Child breadcrumb that leads back to the first child', async () => {
+    i18n.addResourceBundle('en', 'translation', { center: { run: 'Workflow Execution', stats: 'Execution Statistics' } }, true, true);
+    const routes = ['/center/run', '/center/stats'].map(path => ({ path, component: async () => ({ default: Healthy }) }));
+    const center = plugin('center', Healthy, { routes, menu: [
+        { id: 'run', route: '/center/run', labelKey: 'center.run', order: 3, group: 'Execution Center' },
+        { id: 'stats', route: '/center/stats', labelKey: 'center.stats', order: 4, group: 'Execution Center' },
+    ] });
+    window.history.replaceState({}, '', '/center/stats');
+    await render([center, plugin('healthy')]);
+    const crumbs = node.querySelector('[aria-label=Breadcrumb]');
+    expect(crumbs.querySelector('button').textContent).toBe('Execution Center');
+    expect(crumbs.querySelector('span').textContent).toBe('Execution Statistics');
+    await click(crumbs.querySelector('button'));
+    expect(window.location.pathname).toBe('/center/run');
+    expect(node.querySelector('[aria-label=Breadcrumb] span').textContent).toBe('Workflow Execution');
+    await click([...node.querySelectorAll('button')].find(b => b.textContent === 'healthy'));
+    expect(window.location.pathname).toBe('/healthy');
+    expect(node.querySelector('[aria-label=Breadcrumb]')).toBeNull();
+});
 test('crashing plugin does not poison another route', async () => {
     window.history.replaceState({}, '', '/broken');
     await render([plugin('broken', () => { throw new Error('synthetic failure'); }), plugin('healthy')]);
