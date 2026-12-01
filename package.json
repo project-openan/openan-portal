@@ -30,6 +30,9 @@
     "globals": "^15.0.0",
     "playwright": "1.62.1"
   },
+  "overrides": {
+    "follow-redirects": "^1.16.3"
+  },
   "dependencies": {
     "@module-federation/runtime": "^2.9.0",
     "@module-federation/vite": "^1.20.8",
