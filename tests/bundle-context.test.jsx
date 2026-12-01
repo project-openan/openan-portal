@@ -34,3 +34,60 @@ test('legacy bundles see shared language before evaluation but never plugin-spec
         expect(bridge.api).toBeUndefined(); expect(bridge.auth).toBeUndefined();
     } finally { i18n.off('languageChanged', changed); }
 });
+
+test('a manifest fetch exhausts its retry and reports the last failure', async () => {
+    const failing = vi.fn(async () => ({ ok: false, status: 503 }));
+    vi.stubGlobal('fetch', failing);
+    await expect(loadPluginBundle({ id: 'flaky', entry: '/plugins/flaky' }))
+        .rejects.toThrow('Failed to fetch /plugins/flaky/plugin.manifest.json: 503');
+    expect(failing).toHaveBeenCalledTimes(2); // exactly one retry
+});
+
+test('the runtime globals bridge exposes interop-safe modules before any bundle runs', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({
+        id: 'globals-probe', name: 'Globals Probe', version: '1', entry: 'index.js', routes: [{ path: '/globals-probe' }],
+    }) })));
+    vi.spyOn(document.head, 'appendChild').mockImplementation(script => {
+        window.__OPENAN_PLUGIN__globals_probe = function GlobalsProbe() { return null; };
+        queueMicrotask(() => script.onload());
+        return script;
+    });
+    await loadPluginBundle({ id: 'globals-probe', entry: '/plugins/globals-probe' });
+    // UMD externals resolve against the host singletons
+    expect(window.__OPENAN_BUNDLE_GLOBALS_READY__).toBe(true);
+    expect(window.OpenANPortalSDK.loadEnabledPlugins).toBeTypeOf('function');
+    expect(window.require('react').useState).toBeTypeOf('function');
+    expect(window.require('react').default.useState).toBeTypeOf('function');
+    expect(window.require('@openan/portal-sdk').PortalProvider).toBeTypeOf('function');
+    // unknown modules fail loudly instead of silently returning undefined
+    expect(() => window.require('left-pad')).toThrow('require("left-pad") is not available');
+});
+
+test('a bundle script that fails to load twice reports the last failure', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({
+        id: 'broken-script', name: 'Broken Script', version: '1', entry: 'index.js', routes: [{ path: '/broken-script' }],
+    }) })));
+    let attempts = 0;
+    vi.spyOn(document.head, 'appendChild').mockImplementation(script => {
+        attempts++;
+        queueMicrotask(() => script.onerror());
+        return script;
+    });
+    await expect(loadPluginBundle({ id: 'broken-script', entry: '/plugins/broken-script' }))
+        .rejects.toThrow('Failed to load script: /plugins/broken-script/index.js');
+    expect(attempts).toBe(2);
+});
+
+test('an abort during a bundle load rejects with the abort reason, not a generic error', async () => {
+    const controller = new AbortController();
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({
+        id: 'abort-me', name: 'Abort Me', version: '1', entry: 'index.js', routes: [{ path: '/abort-me' }],
+    }) })));
+    vi.spyOn(document.head, 'appendChild').mockImplementation(script => {
+        // aborting cleans up the handler wiring; the rejection must carry the reason
+        controller.abort(new Error('navigated away'));
+        return script;
+    });
+    await expect(loadPluginBundle({ id: 'abort-me', entry: '/plugins/abort-me' }, { signal: controller.signal }))
+        .rejects.toThrow('navigated away');
+});
