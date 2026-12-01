@@ -2,10 +2,10 @@ import { act, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-const state = vi.hoisted(() => ({ mustChange: false }));
+const state = vi.hoisted(() => ({ mustChange: false, guestAllowed: false, forceUnauthenticated: false }));
 vi.mock('../portal/src/service/api.js', () => ({
     default: { get: vi.fn(), post: vi.fn() }, createApi: vi.fn(() => ({ get: vi.fn() })),
-    authCheck: async () => ({ auth_required: true, authenticated: true, username: 'operator', role: 'admin', must_change_password: state.mustChange }),
+    authCheck: async () => ({ auth_required: true, authenticated: !state.forceUnauthenticated, username: 'operator', role: 'admin', must_change_password: state.mustChange, guest_allowed: state.guestAllowed }),
     login: async () => ({ username: 'operator', role: 'admin', must_change_password: false }),
     logout: vi.fn(), changePassword: vi.fn(async () => {}),
     // Per-user plugin preferences mirror the browser-local list while
@@ -30,7 +30,8 @@ const plugin = (id, Component = Healthy, extra = {}) => ({ id, enabled: true, ma
 const render = async plugins => { await act(async () => root.render(<PortalApp pluginsConfig={{ plugins }} />)); await flush(); };
 const click = async button => { expect(button).toBeTruthy(); await act(async () => Simulate.click(button)); await flush(); };
 beforeEach(async () => {
-    localStorage.clear(); state.mustChange = false; vi.clearAllMocks();
+    localStorage.clear(); state.mustChange = false; state.guestAllowed = false; state.forceUnauthenticated = false; vi.clearAllMocks();
+    sessionStorage.clear();
     window.history.replaceState({}, '', '/'); await i18n.changeLanguage('en');
     node = document.createElement('div'); document.body.appendChild(node); root = createRoot(node);
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -154,4 +155,42 @@ test.each(['manifest', 'locale'])('pending source %s is isolated by its deadline
         expect(node.querySelector('[role=alert]').textContent).toContain('timed out');
         expect(node.querySelector('button[aria-label="Settings"]')).toBeTruthy();
     } finally { vi.useRealTimers(); }
+});
+test('the header change-password entry opens the modal dialog and the backdrop closes it', async () => {
+    await render([plugin('healthy')]);
+    await click(node.querySelector('button[aria-label="Settings"]'));
+    await click([...node.querySelectorAll('button')].find(b => b.textContent === 'Change Password'));
+    const dialog = node.querySelector('[role=dialog][aria-modal]');
+    expect(dialog).toBeTruthy();
+    expect(dialog.querySelectorAll('input[type=password]').length).toBe(3);
+    await click(dialog);
+    expect(node.querySelector('[role=dialog][aria-modal]')).toBeNull();
+});
+test('guests browse with an explicit login modal; signing in closes it', async () => {
+    state.guestAllowed = true;
+    state.forceUnauthenticated = true;
+    sessionStorage.setItem('openan-guest-entry', '1');
+    await render([plugin('healthy')]);
+    await flush();
+    // guest badge and login entries are visible in the header
+    expect(node.textContent).toContain('Guest');
+    await click([...node.querySelectorAll('button')].find(b => b.textContent === 'Login'));
+    const dialog = node.querySelector('[role=dialog][aria-modal]');
+    expect(dialog).toBeTruthy();
+    // the backdrop click dismisses the dialog
+    await click(dialog);
+    expect(node.querySelector('[role=dialog][aria-modal]')).toBeNull();
+});
+test('a failed per-user preference save degrades to a warning and keeps the local choice', async () => {
+    const { setDisabledPlugins } = await import('../portal/src/service/api.js');
+    setDisabledPlugins.mockRejectedValueOnce(new Error('offline'));
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await render([plugin('healthy'), plugin('off', Healthy, { menu: [{ id: 'off', route: '/off', labelKey: 'off.title', order: 2 }] })]);
+    await click(node.querySelector('button[aria-label="Settings"]'));
+    await click([...node.querySelectorAll('button')].find(b => b.textContent.startsWith('Plugin Management')));
+    await click(node.querySelector('button[aria-label="Disable"]'));
+    // the manager lists plugins by menu order, so 'off' (order 2) sorts first
+    expect(JSON.parse(localStorage.getItem('openan-disabled-plugins'))).toEqual(['off']);
+    expect(warnSpy).toHaveBeenCalledWith('[Portal] Per-user plugin preference could not be saved');
+    warnSpy.mockRestore();
 });
