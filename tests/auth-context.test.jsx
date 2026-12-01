@@ -214,22 +214,20 @@ describe('ThemeProvider', () => {
     });
 
     test('useTheme outside a provider fails with guidance', () => {
-        let caught;
         const Probe = () => {
-            try { useTheme(); } catch (e) { caught = e; }
+            try { useTheme(); } catch (e) { return e.message; }
             return null;
         };
-        render(<Probe />);
-        expect(caught.message).toBe('useTheme() must be used within a <ThemeProvider>');
+        const { container } = render(<Probe />);
+        expect(container.textContent).toBe('useTheme() must be used within a <ThemeProvider>');
     });
 
     test('useAuth outside a provider fails with guidance', () => {
-        let caught;
         const Probe = () => {
-            try { useAuth(); } catch (e) { caught = e; }
+            try { useAuth(); } catch (e) { return e.message; }
             return null;
         };
-        render(<Probe />);
-        expect(caught.message).toBe('useAuth() must be used within an <AuthProvider>');
+        const { container } = render(<Probe />);
+        expect(container.textContent).toBe('useAuth() must be used within an <AuthProvider>');
     });
 });
