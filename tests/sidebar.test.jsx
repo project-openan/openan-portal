@@ -47,8 +47,7 @@ test('loaded agents render as draggable cards with their skill-backed tooltip', 
     await waitFor(() => expect(screen.getByText('workbench-agent handles diagnostics')).toBeTruthy());
 });
 
-test('a card drag starts with the serialized agent template', async () => {
-    getAgentCards.mockResolvedValueOnce({ data: [agent('workbench-agent')] });
+test('a card drag starts with the serialized agent template', async () => {    getAgentCards.mockResolvedValueOnce({ data: [agent('workbench-agent')] });
     renderSidebar();
     await waitFor(() => expect(screen.getByText('workbench-agent')).toBeTruthy());
     const draggable = screen.getByText('workbench-agent').closest('[draggable="true"]');
@@ -88,4 +87,24 @@ test('horizontal wheel scrolling forwards the vertical delta to the library stri
     const wheelEvent = new Event('wheel', { bubbles: true, cancelable: true });
     Object.defineProperty(wheelEvent, 'deltaY', { value: 120 });
     expect(() => strip.dispatchEvent(wheelEvent)).not.toThrow();
+});
+
+test('an overflowing skill label is measured so it can auto-scroll', async () => {
+    const scrollWidthDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth');
+    const clientWidthDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get() { return 240; } });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return 100; } });
+    try {
+        getAgentCards.mockResolvedValueOnce({ data: [agent('workbench-agent')] });
+        renderSidebar();
+        await waitFor(() => expect(screen.getByText('workbench-agent')).toBeTruthy());
+        await userEvent.hover(screen.getByText('workbench-agent'));
+
+        await waitFor(() => expect(document.querySelectorAll('.text-left.overflow-hidden').length).toBeGreaterThan(0));
+    } finally {
+        if (scrollWidthDescriptor) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', scrollWidthDescriptor);
+        else delete HTMLElement.prototype.scrollWidth;
+        if (clientWidthDescriptor) Object.defineProperty(HTMLElement.prototype, 'clientWidth', clientWidthDescriptor);
+        else delete HTMLElement.prototype.clientWidth;
+    }
 });

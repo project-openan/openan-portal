@@ -148,6 +148,27 @@ describe('save flow without a workflow id (modal)', () => {
         expect(createWorkflow).not.toHaveBeenCalled();
     });
 
+    test('typing a scenario description into the modal feeds the exported workflow', async () => {
+        createWorkflow.mockResolvedValueOnce({});
+        renderToolbar({ workflowName: 'Recovery', workflowDescription: '' });
+        await click(screen.getByText('Save'));
+        const user = userEvent.setup();
+        await user.type(screen.getByPlaceholderText('e.g. Automatically diagnose and trigger recovery when a network link fails...'), 'Link down scenario');
+        await click(screen.getByRole('button', { name: 'Confirm' }));
+        await waitFor(() => expect(createWorkflow).toHaveBeenCalledOnce());
+        expect(createWorkflow.mock.calls[0][0].description).toBe('Link down scenario');
+    });
+
+    test('a synchronously failing export is logged instead of crashing the toolbar', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        createWorkflow.mockImplementationOnce(() => { throw new Error('serializer exploded'); });
+        renderToolbar({ workflowId: 'wf-42' });
+        await click(screen.getByText('Save'));
+        expect(errorSpy).toHaveBeenCalledWith('Upload failed', expect.any(Error));
+        expect(screen.queryByText('Workflow saved successfully')).toBeNull();
+        errorSpy.mockRestore();
+    });
+
     test('clicking the backdrop closes the modal', async () => {
         renderToolbar();
         await click(screen.getByText('Save'));

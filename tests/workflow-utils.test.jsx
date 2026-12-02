@@ -178,6 +178,34 @@ describe('transformWorkflowToReactFlow converts PSOP JSON into flow elements', (
         expect(raw.steps[0]._normalizedNext).toBeUndefined();
         expect(Object.keys(raw.steps[0])).not.toContain('_normalizedNext');
     });
+
+    test('an edge pointing at an unknown step is kept without handle decorations', () => {
+        const { edges } = transformWorkflowToReactFlow({
+            steps: [
+                { name: 'a', next: [{ step: 'ghost', condition: 'lost' }] },
+                { name: 'b' },
+            ],
+        });
+        const dangling = edges.find(edge => edge.target === 'ghost');
+        expect(dangling).toBeTruthy();
+        expect(dangling.source).toBe('a');
+        expect(dangling.sourceHandle).toBeUndefined();
+        expect(dangling.targetHandle).toBeUndefined();
+    });
+});
+
+describe('transformWorkflowToReactFlow keeps a pre-existing END_OF_WORKFLOW node', () => {
+    test('a workflow that already names its END node updates that node instead of adding a duplicate', () => {
+        const { nodes } = transformWorkflowToReactFlow({
+            steps: [{
+                name: 'END_OF_WORKFLOW',
+                subtasks: [{ agent: 'ops', skill: 'report', status: 'success' }],
+            }],
+        });
+        const endNodes = nodes.filter(node => node.id === 'END_OF_WORKFLOW');
+        expect(endNodes).toHaveLength(1);
+        expect(endNodes[0].data.status).toBe(BACKEND_STATUS.SUCCESS);
+    });
 });
 
 describe('transformReactFlowToPSOP converts flow elements back into PSOP JSON', () => {

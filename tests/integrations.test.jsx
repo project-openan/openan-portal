@@ -27,6 +27,12 @@ afterEach(async () => { await act(async () => root.unmount()); node.remove(); de
 const render = async Component => { await act(async () => root.render(<PortalProvider value={{ api, theme: { isDark: true } }}><Component /></PortalProvider>)); await flush(); };
 const click = async name => { const button = [...node.querySelectorAll('button')].find(item => item.textContent === name); expect(button).toBeTruthy(); await act(async () => Simulate.click(button)); await flush(); };
 
+test('a trace detail with a non-record graph edge is rejected as malformed', async () => {
+    const broken = { graph: { nodes: [], edges: [null] }, interactions: [] };
+    const client = { get: vi.fn(async () => envelope(broken)) };
+    await expect(readTraceDetail(client, 'session A')).rejects.toThrow('Invalid observation trace detail');
+});
+
 test('native observation view preserves its original UI in an isolated frame and labels demo data', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ok:true, json:async () => ({appUrl:'https://replay.example.org/'})})));
     await render(ObservationCenter);

@@ -1,4 +1,5 @@
 import { act, useEffect, useState } from 'react';
+import { waitFor } from '@testing-library/react';
 import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -17,9 +18,13 @@ vi.mock('../portal/src/service/api.js', () => ({
     setDisabledPlugins: vi.fn(async () => ({})),
 }));
 import { changePassword } from '../portal/src/service/api.js';
+import { loadPluginBundle } from '../portal/src/bundle-loader.js';
 import { PortalApp } from '../portal/src/PortalApp.jsx';
 import { usePortalContext } from '@openan/portal-sdk';
 import i18n from '../portal/src/i18n/index.js';
+// Bundle artifacts are loaded over HTTP; the shell's own behaviour is what is
+// under test here, so the loader is replaced by a resolved manifest.
+vi.mock('../portal/src/bundle-loader.js', () => ({ loadPluginBundle: vi.fn() }));
 let node, root;
 const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
 const Healthy = () => <div>HEALTHY_CONTENT {usePortalContext().auth.role}</div>;
@@ -193,4 +198,99 @@ test('a failed per-user preference save degrades to a warning and keeps the loca
     expect(JSON.parse(localStorage.getItem('openan-disabled-plugins'))).toEqual(['off']);
     expect(warnSpy).toHaveBeenCalledWith('[Portal] Per-user plugin preference could not be saved');
     warnSpy.mockRestore();
+});
+
+test('a corrupted local plugin preference degrades to no disabled plugins', async () => {
+    localStorage.setItem('openan-disabled-plugins', '{not valid json');
+    await render([plugin('healthy')]);
+    expect(node.textContent).toContain('HEALTHY_CONTENT');
+});
+
+test('bundle plugins load through the bundle loader and join the routes', async () => {
+    loadPluginBundle.mockResolvedValueOnce({
+        id: 'bundle-one', name: 'Bundle One', version: '1.0.0',
+        routes: [{ path: '/bundle-one', component: async () => ({ default: Healthy }) }],
+        menu: [{ id: 'bundle-one', route: '/bundle-one', labelKey: 'Bundle One', order: 1 }],
+    });
+    await render([plugin('healthy'), { id: 'bundle-one', mode: 'bundle', entry: '/plugins/bundle-one', enabled: true }]);
+
+    expect(loadPluginBundle).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'bundle-one', mode: 'bundle' }),
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    expect(node.textContent).toContain('Bundle One');
+});
+
+test('a second plugin claiming the same route is rejected without hiding the first', async () => {
+    const duplicateRoutes = [{ path: '/dup', component: async () => ({ default: Healthy }) }];
+    await render([
+        plugin('dup-one', Healthy, { routes: duplicateRoutes }),
+        plugin('dup-two', Healthy, { routes: [...duplicateRoutes] }),
+    ]);
+
+    expect(node.textContent).toContain('HEALTHY_CONTENT');
+    expect(node.querySelector('[role=alert]').textContent).toContain('Duplicate plugin id or route');
+});
+
+test('an unwritable local preference warns but still applies the choice', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const originalSetItem = Storage.prototype.setItem;
+    // only the plugin preference write fails; the theme preference keeps working
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (key, value) {
+        if (key === 'openan-disabled-plugins') throw new Error('quota');
+        return originalSetItem.call(this, key, value);
+    });
+    try {
+        await render([plugin('healthy')]);
+        await click(node.querySelector('button[aria-label="Settings"]'));
+        await click([...node.querySelectorAll('button')].find(b => b.textContent.startsWith('Plugin Management')));
+        await click(node.querySelector('button[aria-label="Disable"]'));
+
+        expect(warnSpy).toHaveBeenCalledWith('[Portal] Plugin preference could not be persisted');
+    } finally {
+        setItemSpy.mockRestore();
+        warnSpy.mockRestore();
+    }
+});
+
+test('the plugin manager closes again from its own close button', async () => {
+    await render([plugin('healthy')]);
+    await click(node.querySelector('button[aria-label="Settings"]'));
+    await click([...node.querySelectorAll('button')].find(b => b.textContent.startsWith('Plugin Management')));
+    expect(node.querySelector('h2').textContent).toBe('Plugin Management');
+
+    await click([...node.querySelectorAll('button')].find(b => b.textContent === 'Close'));
+    expect(node.querySelector('h2')).toBeNull();
+    expect(node.textContent).toContain('HEALTHY_CONTENT');
+});
+
+test('the password modal ignores inner clicks and closes after a successful change', async () => {
+    await render([plugin('healthy')]);
+    await click(node.querySelector('button[aria-label="Settings"]'));
+    await click([...node.querySelectorAll('button')].find(b => b.textContent === 'Change Password'));
+    const dialog = node.querySelector('[role=dialog][aria-modal]');
+
+    // a click inside the card must not bubble to the backdrop handler
+    await click(dialog.querySelector('h2'));
+    expect(node.querySelector('[role=dialog][aria-modal]')).toBeTruthy();
+
+    const change = async (name, value) => act(async () => Simulate.change(node.querySelector(`input[name=${name}]`), { target: { value } }));
+    await change('old', 'old-placeholder');
+    await change('new', 'new-placeholder');
+    await change('confirm', 'new-placeholder');
+    await act(async () => Simulate.submit(dialog.querySelector('form')));
+    await flush();
+
+    expect(changePassword).toHaveBeenCalledWith('old-placeholder', 'new-placeholder');
+    await waitFor(() => expect(node.querySelector('[role=dialog][aria-modal]')).toBeNull());
+});
+
+test('the password modal close button dismisses it', async () => {
+    await render([plugin('healthy')]);
+    await click(node.querySelector('button[aria-label="Settings"]'));
+    await click([...node.querySelectorAll('button')].find(b => b.textContent === 'Change Password'));
+    const dialog = node.querySelector('[role=dialog][aria-modal]');
+
+    await click([...dialog.querySelectorAll('button')].find(b => b.textContent === 'Close'));
+    expect(node.querySelector('[role=dialog][aria-modal]')).toBeNull();
 });

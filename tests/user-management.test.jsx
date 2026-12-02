@@ -164,3 +164,53 @@ test('users without a creation timestamp render an empty cell', async () => {
     const row = screen.getByText('legacy').closest('tr');
     expect(row.textContent).not.toContain('T');
 });
+
+test('a failed password reset keeps the dialog and shows the backend detail', async () => {
+    resetUserPassword.mockRejectedValueOnce({ response: { data: { detail: 'password too weak' } } });
+    listUsers.mockResolvedValueOnce(users);
+    renderPage();
+    await waitFor(() => expect(screen.getByText('operator')).toBeTruthy());
+    await click(screen.getByRole('button', { name: 'Reset password' }));
+    const dialog = screen.getByText('Set a new password for operator').closest('form');
+    await userEvent.type(dialog.querySelector('input[type=password]'), 'NewPass9!');
+    await click(screen.getByRole('button', { name: 'Reset' }));
+
+    await waitFor(() => expect(screen.getByText('password too weak')).toBeTruthy());
+    expect(screen.getByText('Set a new password for operator')).toBeTruthy();
+});
+
+test('the reset dialog can be dismissed without touching the backend', async () => {
+    listUsers.mockResolvedValueOnce(users);
+    renderPage();
+    await waitFor(() => expect(screen.getByText('operator')).toBeTruthy());
+    await click(screen.getByRole('button', { name: 'Reset password' }));
+    const dialog = screen.getByText('Set a new password for operator').closest('form');
+    await click([...dialog.querySelectorAll('button')].find(button => button.textContent === 'Cancel'));
+
+    expect(screen.queryByText('Set a new password for operator')).toBeNull();
+    expect(resetUserPassword).not.toHaveBeenCalled();
+});
+
+test('a failed role switch shows the backend detail', async () => {
+    setUserRole.mockRejectedValueOnce({ response: { data: { detail: 'cannot demote the last admin' } } });
+    listUsers.mockResolvedValueOnce(users);
+    renderPage();
+    await waitFor(() => expect(screen.getByText('operator')).toBeTruthy());
+    const opSelect = screen.getByText('operator').closest('tr').querySelector('select');
+    await userEvent.selectOptions(opSelect, 'admin');
+
+    await waitFor(() => expect(screen.getByText('cannot demote the last admin')).toBeTruthy());
+    expect(setUserRole).toHaveBeenCalledWith('operator', 'admin');
+});
+
+test('a failed delete shows the backend detail and keeps the row', async () => {
+    deleteUser.mockRejectedValueOnce({ response: { data: { detail: 'user owns resources' } } });
+    listUsers.mockResolvedValueOnce(users);
+    renderPage();
+    await waitFor(() => expect(screen.getByText('operator')).toBeTruthy());
+    await click(screen.getByRole('button', { name: 'Delete' }));
+    await click(screen.getByRole('button', { name: 'Confirm delete' }));
+
+    await waitFor(() => expect(screen.getByText('user owns resources')).toBeTruthy());
+    expect(screen.getByText('operator')).toBeTruthy();
+});
