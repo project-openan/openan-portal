@@ -297,3 +297,34 @@ test('a failed agent-card fetch keeps the panel usable', async () => {
     errorSpy.mockRestore();
     apiState.fail = false;
 });
+
+test('editing one edge leaves every other edge untouched', async () => {
+    const edges = [edge('e1', 'a', 'b', { condition: '' }), edge('e2', 'b', 'c', { condition: 'keep' })];
+    const props = await mountPanel(edges[0], [node('a', {}), node('b', {}), node('c', {})], edges);
+    await act(async () => Simulate.change(container.querySelector('input'), { target: { value: 'when x' } }));
+    const next = foldSetState(edges, props.setEdges);
+    expect(next[0]).toMatchObject({ id: 'e1', label: 'when x', data: { condition: 'when x' } });
+    expect(next[1]).toBe(edges[1]);
+    await unmount();
+});
+
+test('the all-predecessors shortcut selects the star mode', async () => {
+    const nodes = [
+        node('up', { label: 'Upstream' }),
+        node('down', { label: 'Downstream', layer: 1, context_from: [] }),
+    ];
+    const props = await mountPanel(nodes[1], nodes, [edge('e1', 'up', 'down')]);
+    const allButton = [...container.querySelectorAll('button')].find(b => b.textContent === 'workflow.panel.contextFromAll');
+    await act(async () => Simulate.click(allButton));
+    expect(foldSetState(nodes, props.setNodes)[1].data.context_from).toEqual(['*']);
+    await unmount();
+});
+
+test('the confirm button closes the property panel', async () => {
+    const nodes = [node('a', { label: 'Step A' })];
+    const props = await mountPanel(nodes[0], nodes, []);
+    const confirmButton = [...container.querySelectorAll('button')].find(b => b.textContent === 'workflow.panel.confirm');
+    await act(async () => Simulate.click(confirmButton));
+    expect(props.onClose).toHaveBeenCalledOnce();
+    await unmount();
+});

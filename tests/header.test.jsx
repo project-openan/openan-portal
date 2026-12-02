@@ -99,6 +99,16 @@ describe('grouped menu items', () => {
         expect(crumbs.textContent).toContain('center.stats');
         routerState.pathname = '/healthy';
     });
+
+    test('an outside click closes the grouped dropdown again', async () => {
+        authState.value = auth();
+        renderHeader({ plugins: [grouped] });
+        await userEvent.click(screen.getByText('Execution Center'));
+        expect(screen.getByText('center.run')).toBeTruthy();
+
+        await userEvent.click(document.body);
+        await waitFor(() => expect(screen.queryByText('center.run')).toBeNull());
+    });
 });
 
 describe('settings dropdown', () => {

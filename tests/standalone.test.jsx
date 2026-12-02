@@ -58,3 +58,15 @@ test('the injected capability stubs are callable and behave as documented', asyn
     await user.click(screen.getByText('toggle theme'));
     await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true));
 });
+
+test('the standalone api client unwraps response data and forwards failures', async () => {
+    const captured = [];
+    render(<MockPortal><Probe onReady={ctx => captured.push(ctx)} /></MockPortal>);
+    const api = captured[0].api;
+
+    api.defaults.adapter = async config => ({ data: { ok: true }, status: 200, headers: {}, config });
+    await expect(api.get('/rest/v1/probe')).resolves.toEqual({ ok: true });
+
+    api.defaults.adapter = async config => { throw { config, response: { status: 500, data: {} } }; };
+    await expect(api.get('/rest/v1/fail')).rejects.toBeTruthy();
+});

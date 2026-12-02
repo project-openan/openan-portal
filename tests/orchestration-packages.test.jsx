@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Huawei Technologies Co., Ltd.
+// Copyright (c) 2026 Huawei Technologies Co., Ltd.
 // All Rights Reserved.
 //
 // SPDX-License-Identifier: Apache-2.0
@@ -51,6 +51,7 @@ beforeEach(async () => {
         if (url === '/rest/v1/orchestrate/solution-packages') return { status: 'success', data: SOLUTION_PACKAGES };
         return { status: 'success', data: [] };
     });
+    api.post = vi.fn(async () => ({ status: 'success', data: {} }));
     registerPluginI18n('orchestration-center', { en: orchestrationEn }); await i18n.changeLanguage('en');
     node = document.createElement('div'); document.body.appendChild(node); root = createRoot(node);
     vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -102,4 +103,48 @@ test('backend failure surfaces an error, not demo data', async () => {
     for (const mock of OLD_MOCK_FILENAMES) {
         expect(node.textContent).not.toContain(mock);
     }
+});
+
+const dropZone = () => [...document.querySelectorAll('div')]
+    .find(div => div.className.includes('rounded-3xl') && div.className.includes('border-dashed'));
+const pdfFile = name => new File(['%PDF-1.4'], name, { type: 'application/pdf' });
+
+test('dragging over the upload zone highlights it and dropping a PDF starts the import', async () => {
+    await openPackagesView();
+    const zone = dropZone();
+    expect(zone).toBeTruthy();
+
+    await act(async () => Simulate.dragOver(zone));
+    expect(zone.className).toContain('border-amber-400');
+    await act(async () => Simulate.dragLeave(zone));
+    expect(zone.className).not.toContain('border-amber-400');
+
+    // a non-PDF drop is ignored
+    await act(async () => Simulate.drop(zone, { dataTransfer: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] } }));
+    expect(api.post).not.toHaveBeenCalled();
+
+    // a PDF drop is handed to the plugin's import pipeline
+    await act(async () => Simulate.drop(zone, { dataTransfer: { files: [pdfFile('plan.pdf')] } }));
+    expect(api.post).toHaveBeenCalledWith('/rest/v1/orchestrate/parse-pdf', expect.any(FormData));
+});
+
+test('the hidden package input imports PDFs only and ignores other file types', async () => {
+    await openPackagesView();
+    const input = document.querySelectorAll('input[type=file]')[0];
+
+    await act(async () => Simulate.change(input, { target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] } }));
+    expect(api.post).not.toHaveBeenCalled();
+
+    await act(async () => Simulate.change(input, { target: { files: [pdfFile('plan.pdf')] } }));
+    expect(api.post).toHaveBeenCalledWith('/rest/v1/orchestrate/parse-pdf', expect.any(FormData));
+});
+
+test('clicking the upload zone opens the hidden file picker', async () => {
+    await openPackagesView();
+    const zone = dropZone();
+    const input = document.querySelectorAll('input[type=file]')[0];
+    const pickerClick = vi.spyOn(input, 'click').mockImplementation(() => {});
+
+    await act(async () => Simulate.click(zone));
+    expect(pickerClick).toHaveBeenCalledOnce();
 });

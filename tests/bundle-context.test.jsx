@@ -91,3 +91,64 @@ test('an abort during a bundle load rejects with the abort reason, not a generic
     await expect(loadPluginBundle({ id: 'abort-me', entry: '/plugins/abort-me' }, { signal: controller.signal }))
         .rejects.toThrow('navigated away');
 });
+
+const manifestFor = (id, extra = {}) => ({
+    id, name: id, version: '1', entry: 'index.js', routes: [{ path: `/${id}` }], ...extra,
+});
+
+test('the runtime shim provides process.env for UMD bundles before evaluation', async () => {
+    delete window.__OPENAN_BUNDLE_GLOBALS_READY__;
+    delete window.process;
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => manifestFor('shim-plugin') })));
+    vi.spyOn(document.head, 'appendChild').mockImplementation(script => {
+        window.__OPENAN_PLUGIN__shim_plugin = function Shim() { return null; };
+        queueMicrotask(() => script.onload());
+        return script;
+    });
+    try {
+        const manifest = await loadPluginBundle({ id: 'shim-plugin', entry: '/plugins/shim-plugin' });
+        expect(manifest.id).toBe('shim-plugin');
+        expect(window.process?.env?.NODE_ENV).toBe('production');
+    } finally {
+        delete window.__OPENAN_PLUGIN__shim_plugin;
+        delete window.process;
+    }
+});
+
+test('requiredRoutes must be an array of route paths', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => manifestFor('routes-plugin') })));
+    await expect(loadPluginBundle({ id: 'routes-plugin', entry: '/plugins/routes-plugin', requiredRoutes: 'not-an-array' }))
+        .rejects.toThrow('must be an array of route paths');
+});
+
+test('a bundle that never assigns its global is rejected with an actionable error', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => manifestFor('missing-global') })));
+    vi.spyOn(document.head, 'appendChild').mockImplementation(script => {
+        queueMicrotask(() => script.onload());
+        return script;
+    });
+    await expect(loadPluginBundle({ id: 'missing-global', entry: '/plugins/missing-global' }))
+        .rejects.toThrow('window.__OPENAN_PLUGIN__missing_global is not set');
+});
+
+test('new menu labels are registered in both portal languages', async () => {
+    await i18n.changeLanguage('en');
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => manifestFor('label-plugin', {
+        menu: [{ id: 'label-plugin', route: '/label-plugin', labelKey: 'Coverage Boost Label', group: 'Coverage Group', order: 1 }],
+    }) })));
+    vi.spyOn(document.head, 'appendChild').mockImplementation(script => {
+        window.__OPENAN_PLUGIN__label_plugin = function LabelPlugin() { return null; };
+        queueMicrotask(() => script.onload());
+        return script;
+    });
+    try {
+        await loadPluginBundle({ id: 'label-plugin', entry: '/plugins/label-plugin' });
+        expect(i18n.exists('Coverage Boost Label')).toBe(true);
+        expect(i18n.t('Coverage Boost Label')).toBe('Coverage Boost Label');
+        await i18n.changeLanguage('zh');
+        expect(i18n.t('Coverage Boost Label')).toBe('Coverage Boost Label');
+    } finally {
+        delete window.__OPENAN_PLUGIN__label_plugin;
+        await i18n.changeLanguage('en');
+    }
+});

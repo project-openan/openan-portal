@@ -100,6 +100,16 @@ describe('Login card', () => {
         await waitFor(() => expect(screen.getByText('username already taken')).toBeTruthy());
     });
 
+    test('the register tab can be left again through the login tab', async () => {
+        renderCard(<Login />);
+        await userEvent.click(await screen.findByRole('button', { name: 'Sign up' }));
+        await typeInto('Username (3-64 chars, starts with a letter)', 'someone');
+
+        await userEvent.click(screen.getByRole('button', { name: 'Login' }));
+        expect(screen.queryByPlaceholderText('Username (3-64 chars, starts with a letter)')).toBeNull();
+        expect(screen.getByPlaceholderText('Enter access password...')).toBeTruthy();
+    });
+
     test('guest browsing entry is offered when the server allows it', async () => {
         renderCard(<Login />);
         await userEvent.click(await screen.findByText('No account? Browse as guest →'));

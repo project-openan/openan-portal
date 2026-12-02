@@ -71,6 +71,13 @@ describe('value and key edits', () => {
         expect(onChange).toHaveBeenLastCalledWith({ payload: '{oops' });
     });
 
+    test('object-looking text that fails to parse stays a plain string', () => {
+        const { onChange } = editor({ payload: '{}' });
+        const valueInput = screen.getAllByRole('textbox')[1];
+        fireEvent.change(valueInput, { target: { value: '{not: valid json}' } });
+        expect(onChange).toHaveBeenLastCalledWith({ payload: '{not: valid json}' });
+    });
+
     test('a plain scalar value is kept as a string', async () => {
         const user = userEvent.setup();
         const { onChange } = editor({ region: 'cn-north' });

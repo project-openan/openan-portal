@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { Simulate } from 'react-dom/test-utils';
 import UnifiedWorkflow from '../packages/shared-workflow/src/index.jsx';
+import { createWorkflow } from '@/service/api.js';
 import '../portal/src/i18n/index.js';
 
 // Inside the flow pane the d3-zoom native listeners crash on the synthetic
@@ -486,5 +487,195 @@ describe('edit mode', () => {
         await clickEl(await screen.findByRole('button', { name: 'Cancel' }));
         await waitFor(() => expect(screen.queryByText('Confirm exit')).toBeNull());
         expect(onCancel).not.toHaveBeenCalled();
+    });
+});
+
+/* ──────────────────────────────────────────────────────────────────
+ * Additional designer behaviour: view-mode toolbar and subtask panel,
+ * end-of-workflow edge activation, stale selection cleanup, saving from
+ * the editor, deleting selected nodes/edges and drop-merge collisions.
+ * ────────────────────────────────────────────────────────────────── */
+
+describe('view mode interactions', () => {
+    test('the view toolbar fits the whole graph on demand', async () => {
+        renderView([viewNode('pending-1', { label: 'Pending', status: 'pending' })]);
+        await waitFor(() => expect(flowApi.fitView).toHaveBeenCalled(), { timeout: 3000 });
+        flowApi.fitView.mockClear();
+
+        const toolbar = document.querySelector('.absolute.bottom-6');
+        await userEvent.click(toolbar.querySelector('button[title="Fit View"]'));
+        expect(flowApi.fitView).toHaveBeenCalledWith({ padding: 0.2, duration: 800 });
+    });
+
+    test('clicking a subtask inside the details panel opens that subtask view', async () => {
+        renderView([viewNode('step-1', {
+            label: 'Diagnose', status: 'pending',
+            subtasks: [{ agent: 'agent-1', skill: 'scan', status: 'pending' }],
+        })]);
+        await settle();
+        await clickEl(nodeEl('step-1'));
+        const panel = await waitFor(() => {
+            const el = document.querySelector('.w-80.z-40');
+            expect(el?.textContent).toContain('Node Config');
+            return el;
+        });
+
+        const subtaskButton = [...panel.querySelectorAll('button')].find(button => button.textContent.includes('scan'));
+        await clickEl(subtaskButton);
+        await waitFor(() => expect(panel.textContent).toContain('Current Skill'));
+        expect(panel.textContent).toContain('agent-1');
+    });
+
+    test('a finished step leading to an existing end-of-workflow node lights that edge up', async () => {
+        renderView(
+            [viewNode('done', { label: 'Done', status: 'success' }),
+                viewNode('END_OF_WORKFLOW', { label: 'End', status: 'pending' })],
+            [{ id: 'e1', source: 'done', target: 'END_OF_WORKFLOW' }],
+        );
+        await waitFor(() => expect(document.querySelector('.react-flow__edge[data-id="e1"] path')).toBeTruthy());
+        const path = document.querySelector('.react-flow__edge[data-id="e1"] path');
+        expect(path.style.stroke || path.getAttribute('stroke')).toBe('#3b82f6');
+    });
+
+    test('removing the selected node from the data closes its details panel', async () => {
+        const { rerender } = render(
+            <UnifiedWorkflow mode="view" nodes={[viewNode('a', { label: 'A' }), viewNode('b', { label: 'B' })]} edges={[]} />,
+        );
+        await settle();
+        await clickEl(nodeEl('a'));
+        await waitFor(() => expect(screen.getByText('Node Config')).toBeTruthy());
+
+        rerender(<UnifiedWorkflow mode="view" nodes={[viewNode('b', { label: 'B' })]} edges={[]} />);
+        await settle();
+        await waitFor(() => expect(screen.queryByText('Node Config')).toBeNull());
+    });
+});
+
+describe('editor save and delete', () => {
+    const renderEdit = (props = {}) =>
+        render(<UnifiedWorkflow mode="edit" visible {...props} />);
+    const step = (id, x, agents) => ({
+        id, type: 'agentNode', position: { x, y: 100 }, width: 260, height: 110,
+        data: { label: id, subtasks: agents.map(agent => ({ agent, skill: `skill-${agent}` })) },
+    });
+
+    test('a successful save clears the dirty flag and notifies the owner', async () => {
+        createWorkflow.mockResolvedValueOnce({});
+        const onSaveSuccess = vi.fn();
+        renderEdit({
+            workflowId: 'wf-1',
+            workflowName: 'Saved flow',
+            importedNodes: [
+                { id: 'step1', type: 'agentNode', position: { x: 50, y: 100 }, width: 260, height: 110, data: { label: 'step1', agent: 'agent-a', skill: 'skill-agent-a' } },
+                { id: 'endNode', type: 'endNode', position: { x: 900, y: 100 }, data: {} },
+            ],
+            importedEdges: [{ id: 'e1', source: 'step1', target: 'endNode' }],
+            onSaveSuccess,
+        });
+        await settle();
+        const user = userEvent.setup();
+        await user.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(createWorkflow).toHaveBeenCalled());
+        await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledOnce());
+
+        // the canvas is clean again: leaving no longer asks for confirmation
+        await user.click(screen.getByText('Back'));
+        expect(screen.queryByText('Confirm exit')).toBeNull();
+    });
+
+    test('deleting the selected node removes it together with its edges', async () => {
+        renderEdit({
+            importedNodes: [step('step1', 50, ['agent-a']), step('step2', 500, ['agent-b'])],
+            importedEdges: [{ id: 'e1', source: 'step1', target: 'step2' }],
+        });
+        await settle();
+        await clickEl(nodeEl('step1'));
+        const deleteButton = await waitFor(() => screen.getByText('Delete'));
+        const user = userEvent.setup();
+        await user.click(deleteButton);
+        await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+        await waitFor(() => expect(nodeEl('step1')).toBeNull());
+        expect(nodeEl('step2')).toBeTruthy();
+    });
+
+    test('deleting a selected edge only removes that edge', async () => {
+        renderEdit({
+            importedNodes: [step('step1', 50, ['agent-a']), step('step2', 500, ['agent-b'])],
+            importedEdges: [{ id: 'e1', source: 'step1', target: 'step2' }],
+        });
+        await settle();
+        await clickEl(document.querySelector('.react-flow__edge[data-id="e1"]'));
+        const conditionInput = await waitFor(() => {
+            const input = document.querySelector('.w-80.z-40 input');
+            expect(input).toBeTruthy();
+            return input;
+        });
+        await act(async () => Simulate.change(conditionInput, { target: { value: 'when ready' } }));
+
+        const deleteButton = await waitFor(() => screen.getByText('Delete'));
+        const user = userEvent.setup();
+        await user.click(deleteButton);
+        await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+        await waitFor(() => expect(document.querySelector('.react-flow__edge[data-id="e1"]')).toBeNull());
+        expect(nodeEl('step1')).toBeTruthy();
+        expect(nodeEl('step2')).toBeTruthy();
+    });
+
+    test('merging a dragged step leaves every other step untouched', async () => {
+        renderEdit({
+            importedNodes: [
+                step('step1', 50, ['agent-a']),
+                step('step2', 400, ['agent-b']),
+                step('step3', 800, ['agent-c']),
+            ],
+            importedEdges: [],
+        });
+        await settle();
+        await act(async () => flowApi.engineProps.onNodeDragStop({}, { ...step('step1', 440, ['agent-a']) }));
+
+        await waitFor(() => expect(nodeEl('step1')).toBeNull());
+        expect(nodeEl('step3')).toBeTruthy();
+        expect(nodeEl('step2').textContent).toContain('agent-a');
+    });
+
+    test('dropping onto one step keeps the other steps in place', async () => {
+        renderEdit({
+            importedNodes: [step('step1', 50, ['agent-a']), step('step2', 800, ['agent-b'])],
+            importedEdges: [],
+        });
+        await settle();
+        flowApi.screenToFlowPosition.mockReturnValue({ x: 100, y: 120 });
+        fireEvent.drop(document.querySelector('.react-flow__pane'), {
+            clientX: 100, clientY: 120,
+            dataTransfer: { getData: () => JSON.stringify({ agent: 'agent-9', skill: 'skill-9', skillsList: [] }), dropEffect: 'copy' },
+        });
+
+        await waitFor(() => expect(nodeEl('step1').textContent).toContain('agent-9'));
+        expect(nodeEl('step2')).toBeTruthy();
+    });
+
+    test('dropping beside an existing step creates the next free step id', async () => {
+        renderEdit({ importedNodes: [step('step1', 50, ['agent-a'])], importedEdges: [] });
+        await settle();
+        flowApi.screenToFlowPosition.mockReturnValue({ x: 900, y: 900 });
+        fireEvent.drop(document.querySelector('.react-flow__pane'), {
+            clientX: 900, clientY: 900,
+            dataTransfer: { getData: () => JSON.stringify({ agent: 'agent-9', skill: 'skill-9', skillsList: [] }), dropEffect: 'copy' },
+        });
+
+        await waitFor(() => expect(nodeEl('step2')).toBeTruthy());
+        expect(nodeEl('step1')).toBeTruthy();
+    });
+
+    test('dragging over the canvas requests a move drop effect', async () => {
+        renderEdit({});
+        await waitFor(() => expect(nodeEl('endNode')).toBeTruthy());
+        await settle();
+        const dataTransfer = { dropEffect: 'copy' };
+        await act(async () => flowApi.engineProps.onDragOver({ preventDefault: () => {}, dataTransfer }));
+        expect(dataTransfer.dropEffect).toBe('move');
     });
 });
