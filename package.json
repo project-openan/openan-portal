@@ -19,7 +19,8 @@
     "plugins:validate": "node scripts/plugin-artifacts.mjs validate",
     "lint": "eslint .",
     "test": "vitest run --coverage",
-    "test:browser": "node scripts/verify-portal-browser.mjs"
+    "test:browser": "node scripts/verify-portal-browser.mjs",
+    "check:deps": "node scripts/check-dependency-floors.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.5.0",
