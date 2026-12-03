@@ -41,6 +41,7 @@ import { usePortalContext } from '@openan/portal-sdk';
 import { transformWorkflowToReactFlow, UnifiedWorkflow } from '@openan/shared-workflow';
 import ExecutionStatistics from './execution_statistics/index.jsx';
 import ExecutionTimeline from './timeline/index.jsx';
+import { prepareHistoryReplay } from './history-replay.js';
 import { openExecutionStream } from './execution-stream.js';
 import { listWorkflows } from './workflow-list.js';
 import InteractionTopology from './interaction_topology/index.jsx';
@@ -119,6 +120,8 @@ const ExecutionCenter = () => {
     const [matchedWorkflows, setMatchedWorkflows] = useState([]);
     const [runningId, setRunningId] = useState(null);
     const [selectedExecutionId, setSelectedExecutionId] = useState(null);
+    const [historyReplay, setHistoryReplay] = useState(null);
+    const historyRequest = useRef(0);
 
     const logScrollRef = useRef(null);
     const [autoScroll, setAutoScroll] = useState(true);
@@ -209,6 +212,8 @@ const ExecutionCenter = () => {
         setIsRunning(true);
         setAutoScroll(true);
         setSelectedExecutionId(null);
+        setHistoryReplay(null);
+        historyRequest.current += 1;
         setSelectedId(null);
         setWorkflowSource(null);
         setMatchedWorkflows([]);
@@ -505,38 +510,32 @@ const ExecutionCenter = () => {
     }, []);
 
     const loadHistoryDetail = useCallback(async (executionId) => {
+        const requestId = ++historyRequest.current;
         try {
             const res = await getExecutionRecord(executionId);
+            if (requestId !== historyRequest.current) return;
             if (res.status === 'success') {
                 const record = res.data;
+                const replay = prepareHistoryReplay(record);
+                eventSource?.close();
+                setEventSource(null);
                 setSelectedExecutionId(executionId);
-                if (record.final_psop) setPsopStatus(record.final_psop);
-                if (record.events && record.events.length > 0) {
-                    const displayEvents = record.events.filter(e => {
-                        const t = e.type;
-                        return t === 'step_start' || t === 'step_complete' ||
-                            t === 'task_request' || t === 'task_response' ||
-                            t === 'task_status_changed' ||
-                            t === 'agent_request' || t === 'agent_response' ||
-                            t === 'agent_status_update' || t === 'agent_artifact_update' ||
-                            t === 'negotiation_request' || t === 'negotiation_resolved' ||
-                            t === 'negotiation_failed' ||
-                            t === 'start' || t === 'complete' || t === 'error' || t === 'close' || t === 'cancelled' || t === 'dispatch_error' || t === 'dispatch_result' ||
-                            t === 'workflow_complete';
-                    });
-                    setEvents(displayEvents);
-                }
+                setPsopStatus(record.final_psop ?? null);
+                setEvents(replay.events);
+                setHistoryReplay(replay);
                 setIsRunning(false);
+                setIsDispatching(false);
                 setRunningId(null);
                 setSelectedId(record.psop_id);
                 setWorkflowSource('retrieved');
                 setError(null);
             }
         } catch (err) {
+            if (requestId !== historyRequest.current) return;
             console.error("Failed to load execution record detail:", err);
             setError(t('execution.load_history_failed'));
         }
-    }, [t]);
+    }, [eventSource, t]);
 
     const handleDeleteRecord = useCallback(async () => {
         if (!recordToDelete) return;
@@ -619,6 +618,8 @@ const ExecutionCenter = () => {
         setRunningId(idToRun);
         setAutoScroll(true);
         setSelectedExecutionId(null);
+        setHistoryReplay(null);
+        historyRequest.current += 1;
 
         const url = getStartProcessStreamUrl(idToRun, userIntent, i18n.language, selectedAgent);
         setIsDispatching(false);
@@ -1286,7 +1287,13 @@ const ExecutionCenter = () => {
 
                     {/* Log Content */}
                     <div ref={logScrollRef} onScroll={handleScroll} className={`flex-1 overflow-y-auto p-4 custom-scrollbar ${theme.content}`}>
-                        <ExecutionTimeline events={events} isDark={isDark} isRunning={isRunning || isDispatching} />
+                        {historyReplay?.incomplete && (
+                            <p role="status" className="mb-3 text-sm text-amber-700 dark:text-amber-400">
+                                {t('execution.partial_history')}
+                            </p>
+                        )}
+                        <ExecutionTimeline key={selectedExecutionId ?? 'live'} events={events} isDark={isDark}
+                            isRunning={isRunning || isDispatching} tasksByStep={historyReplay?.tasksByStep} />
                     </div>
                 </div>
             </div>

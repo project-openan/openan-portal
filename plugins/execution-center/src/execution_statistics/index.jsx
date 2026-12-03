@@ -22,7 +22,7 @@ import {
 } from 'recharts';
 import { usePortalContext } from '@openan/portal-sdk';
 
-const STATUS_COLORS = { success: '#10b981', failed: '#ef4444', running: '#f59e0b' };
+const STATUS_COLORS = { success: '#10b981', failed: '#ef4444', running: '#f59e0b', stopped: '#64748b', unknown: '#a1a1aa' };
 const ACCENT = '#1a56db';
 
 const ellipsize = (name, max = 18) => {
@@ -68,14 +68,10 @@ const ExecutionStatistics = ({ isDark }) => {
     }, []);
 
     const statusCounts = useMemo(() => {
-        const counts = { success: 0, failed: 0, running: 0 };
+        const counts = { success: 0, failed: 0, running: 0, stopped: 0, unknown: 0 };
         records.forEach(r => {
-            const status = r.status || 'success';
-            if (status in counts) {
-                counts[status]++;
-            } else {
-                counts.success++;
-            }
+            const status = Object.hasOwn(counts, r.status) ? r.status : 'unknown';
+            counts[status]++;
         });
         return counts;
     }, [records]);
@@ -84,7 +80,8 @@ const ExecutionStatistics = ({ isDark }) => {
     const successRate = total > 0 ? ((statusCounts.success / total) * 100).toFixed(1) : '0.0';
 
     const statusDistribution = useMemo(() => {
-        return Object.entries(statusCounts).map(([status, count]) => ({
+        return Object.entries(statusCounts).filter(([status, count]) => count > 0 ||
+            !['stopped', 'unknown'].includes(status)).map(([status, count]) => ({
             status,
             name: t(`execution.status_${status}`),
             value: count,

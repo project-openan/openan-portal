@@ -26,7 +26,7 @@
  * @property {string}   [label]       — Readable fallback for a bundle menu
  * @property {import('react').ComponentType} icon — Icon component (e.g. lucide-react)
  * @property {number}   order         — Sort order in the navigation bar
- * @property {string[]} [permissions] — Required permissions (future use)
+ * @property {string[]} [permissions] — Portal session permissions required to show the menu item
  * @property {string}   route         — Route path that this menu item activates
  *
  * @typedef {Object} PluginRoute
@@ -35,7 +35,7 @@
  * @property {string}   menuId        — Associated menu item id (for active highlighting)
  * @property {string}   [componentExport] — Named UMD export for this route (default: default)
  * @property {boolean}  [keepMounted] — Retain a visited native editor while switching routes
- * @property {string[]} [permissions] — Required permissions (future use)
+ * @property {string[]} [permissions] — Portal session permissions required to mount the route
  *
  * @typedef {Object} PluginI18n
  * @property {string} namespace                              — i18n namespace for this plugin
@@ -79,6 +79,11 @@ export function validateManifestMetadata(manifest) {
     if (!manifest.version || typeof manifest.version !== 'string') {
         errors.push('manifest.version is required (string)');
     }
+    const validPermissions = (entry) => entry?.permissions === undefined || (
+        Array.isArray(entry.permissions) && entry.permissions.every(
+            (permission) => typeof permission === 'string' && permission.trim() !== ''
+        )
+    );
     if (!Array.isArray(manifest.routes)) {
         errors.push('manifest.routes must be an array');
     } else {
@@ -86,6 +91,7 @@ export function validateManifestMetadata(manifest) {
             if (typeof r?.path !== 'string' || !r.path.startsWith('/')) errors.push(`manifest.routes[${i}].path must be absolute`);
             if (r?.componentExport !== undefined && (typeof r.componentExport !== 'string' || !/^[A-Za-z_$][\w$]*$/.test(r.componentExport))) errors.push(`manifest.routes[${i}].componentExport must be an export name`);
             if (r?.keepMounted !== undefined && typeof r.keepMounted !== 'boolean') errors.push(`manifest.routes[${i}].keepMounted must be boolean`);
+            if (!validPermissions(r)) errors.push(`manifest.routes[${i}].permissions must be an array of non-empty strings`);
         });
         if (new Set(manifest.routes.map(r => r?.path)).size !== manifest.routes.length) errors.push('duplicate route path');
     }
@@ -109,6 +115,7 @@ export function validateManifestMetadata(manifest) {
             if (!item?.id || typeof item.labelKey !== 'string' || typeof item.route !== 'string' || !item.route.startsWith('/')) {
                 errors.push('menu entries require id, labelKey and absolute route');
             }
+            if (!validPermissions(item)) errors.push('menu permissions must be an array of non-empty strings');
         }
     }
     if (manifest.i18n) {
