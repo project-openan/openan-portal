@@ -18,6 +18,7 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useTranslation } from 'react-i18next';
 import {
     CheckCircle2,
     StopCircle,
@@ -41,7 +42,7 @@ import {
  * Event grouping logic (Phase 3.2: groupEventsByStep)
  * ────────────────────────────────────────────────────────────────── */
 
-function groupEventsByStep(events) {
+function groupEventsByStep(events, tasksByStep) {
     const steps = new Map();
     let currentStep = null;
 
@@ -157,11 +158,14 @@ function groupEventsByStep(events) {
         }
     }
 
-    // Mark self-loop steps: only COMPLETED steps with 0 interactions.
-    // Running steps may still be waiting for agent_request events to arrive,
-    // so marking them as self-loop prematurely is wrong.
+    for (const [name, replay] of tasksByStep ?? []) {
+        const step = steps.get(name) ?? { name, status: 'pending', interactions: [] };
+        steps.set(name, { ...step, taskResults: replay.tasks, isSelfLoop: replay.isSelfLoop });
+    }
+
+    // Live streams without a frozen workflow infer local completed steps.
     for (const step of steps.values()) {
-        if (step.interactions.length === 0 && step.status === 'completed') {
+        if (!step.taskResults && step.interactions.length === 0 && step.status === 'completed') {
             step.isSelfLoop = true;
         }
     }
@@ -481,6 +485,25 @@ const RouteDecisionCard = React.memo(({ data }) => {
  * StepPhase - Step container with improved visual hierarchy
  * ────────────────────────────────────────────────────────────────── */
 
+const ReplayTasks = ({ tasks }) => {
+    const { t } = useTranslation('execution-center');
+    return tasks.flatMap(task => task.attempts.map(attempt => (
+        <article key={`${task.reference}:${attempt.attempt}`} aria-label={task.description}
+            className="rounded-lg border border-zinc-200 p-3 text-sm dark:border-zinc-700">
+            <h4 className="font-medium">{task.description}</h4>
+            <p className="text-xs text-zinc-500">{task.agent}</p>
+            {attempt.attempt != null && (
+                <p className="text-xs text-zinc-500">{t('execution.task_attempt', { number: attempt.attempt })}</p>
+            )}
+            {attempt.result?.summary && <p className="mt-2 whitespace-pre-wrap">{attempt.result.summary}</p>}
+            {attempt.error?.message && <p className="mt-2 text-rose-600">{attempt.error.message}</p>}
+            {Object.keys(attempt.result?.outputs ?? {}).length > 0 && (
+                <pre className="mt-2 whitespace-pre-wrap text-xs">{JSON.stringify(attempt.result.outputs, null, 2)}</pre>
+            )}
+        </article>
+    )));
+};
+
 const StepPhase = React.memo(({ step, isDark }) => {
     const statusInfo = StepStatusMap[step.status] || StepStatusMap.pending;
     const StatusIcon = statusInfo.icon;
@@ -488,7 +511,7 @@ const StepPhase = React.memo(({ step, isDark }) => {
     const [collapsed, setCollapsed] = useState(step.status === 'completed');
 
     const interactionCount = step.interactions.length;
-    const hasContent = step.isSelfLoop || interactionCount > 0 || step.route || step.output || step.error;
+    const hasContent = step.taskResults?.length || step.isSelfLoop || interactionCount > 0 || step.route || step.output || step.error;
 
     return (
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900/50 overflow-hidden">
@@ -539,7 +562,8 @@ const StepPhase = React.memo(({ step, isDark }) => {
             {/* Step Content (collapsible) */}
             {!collapsed && (
                 <div className="p-4 space-y-3">
-                    {step.isSelfLoop ? (
+                    {step.taskResults && <ReplayTasks tasks={step.taskResults} />}
+                    {step.isSelfLoop && !step.taskResults ? (
                         <SelfLoopCard step={step} isDark={isDark} />
                     ) : (
                         step.interactions.map((interaction, idx) => (
@@ -630,16 +654,10 @@ const WorkflowHeader = React.memo(({ events, steps, isRunning }) => {
  * ExecutionTimeline - Main timeline container
  * ────────────────────────────────────────────────────────────────── */
 
-const ExecutionTimeline = React.memo(({ events, isDark, isRunning }) => {
-    const steps = useMemo(() => {
-        const result = groupEventsByStep(events);
-        if (result.length > 0) {
-            console.log('[Timeline] steps:', result.map(s => ({ name: s.name, status: s.status, selfLoop: s.isSelfLoop, interactions: s.interactions.length })));
-        }
-        return result;
-    }, [events]);
+const ExecutionTimeline = React.memo(({ events, isDark, isRunning, tasksByStep }) => {
+    const steps = useMemo(() => groupEventsByStep(events, tasksByStep), [events, tasksByStep]);
 
-    if (events.length === 0) {
+    if (events.length === 0 && steps.length === 0) {
         return (
             <div className="h-full flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-500 py-16">
                 <div className="w-16 h-16 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center mb-4">

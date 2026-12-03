@@ -182,11 +182,23 @@ function PortalShell({ pluginsConfig }) {
         return () => { active = false; };
     }, [auth.isAuthenticated]);
 
-    // Plugins visible in nav + routes (excluding runtime-disabled)
-    const visiblePlugins = useMemo(() => {
+    // Filter navigation and route registration through the same session permissions.
+    const permittedPlugins = useMemo(() => {
         if (!plugins) return null;
-        return plugins.filter((p) => !disabledIds.has(p.id));
-    }, [plugins, disabledIds]);
+        const hasAccess = (entry) => (entry.permissions ?? []).every(
+            (permission) => permission === 'portal:admin' && auth.isAdmin
+        );
+        return plugins.map((plugin) => {
+            const routes = plugin.routes.filter(hasAccess);
+            const paths = new Set(routes.map((route) => route.path));
+            const menu = (plugin.menu ?? []).filter((item) => paths.has(item.route) && hasAccess(item));
+            return { ...plugin, routes, menu };
+        });
+    }, [plugins, auth.isAdmin]);
+    const visiblePlugins = useMemo(
+        () => permittedPlugins?.filter((plugin) => !disabledIds.has(plugin.id)),
+        [permittedPlugins, disabledIds],
+    );
 
     // One lazy wrapper per plugin route: `lazy()` returns a new component type on
     // every call, so rebuilding these on each visiblePlugins change would remount
@@ -291,14 +303,14 @@ function PortalShell({ pluginsConfig }) {
         <PluginRegistryProvider plugins={visiblePlugins}>
                 <div className="h-screen flex flex-col bg-zinc-50 dark:bg-[#09090B] overflow-hidden font-sans transition-colors duration-500">
                     <Header
-                        plugins={plugins}
+                        plugins={permittedPlugins}
                         disabledIds={disabledIds}
                         onManagePlugins={() => setShowPluginManager(true)}
                         onLogin={(tab) => setAuthModal(tab || 'login')}
                         onChangePassword={() => setShowChangePassword(true)}
                     />
                     {failures}
-                    <main className="flex-1 min-h-0 relative overflow-hidden">
+                    <main className="isolate flex-1 min-h-0 relative overflow-hidden">
                         {routes.filter(route => route.keepMounted && (retainedPaths.includes(route.path) || matchPath(route.path, location.pathname)))
                             .map(route => <div key={`${route.pluginId}:${route.path}`} className="h-full"
                                 hidden={!matchPath(route.path, location.pathname)}>{renderPage(route)}</div>)}

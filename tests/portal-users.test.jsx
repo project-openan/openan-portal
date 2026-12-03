@@ -79,6 +79,23 @@ const plugin = (id) => ({
         },
     }),
 });
+const restrictedPlugin = () => ({
+    ...plugin('restricted'),
+    manifest: async () => ({
+        default: {
+            id: 'restricted',
+            name: 'Restricted',
+            version: '1.0.0',
+            menu: [{ id: 'restricted', route: '/restricted', labelKey: 'Restricted' }],
+            routes: [{
+                path: '/restricted',
+                permissions: ['portal:admin'],
+                keepMounted: true,
+                component: async () => ({ default: () => <div>RESTRICTED_CONTENT</div> }),
+            }],
+        },
+    }),
+});
 const render = async (plugins) => {
     await act(async () => root.render(<PortalApp pluginsConfig={{ plugins }} />));
     await flush();
@@ -141,6 +158,16 @@ test('visitors land on the login card and may opt into guest browsing', async ()
     expect(node.textContent).toContain('Guest');
     expect(buttons('Login')).toHaveLength(1);
     expect(buttons('Register')).toHaveLength(1);
+});
+
+test.each(['user', 'admin'])('manifest route permissions apply to a %s session', async (role) => {
+    mocks.authCheck.mockResolvedValue({ auth_required: true, authenticated: true, role, username: role });
+    window.history.replaceState({}, '', '/restricted');
+    await render([plugin('healthy'), restrictedPlugin()]);
+    const allowed = role === 'admin';
+    expect(buttons('Restricted')).toHaveLength(allowed ? 1 : 0);
+    expect(window.location.pathname).toBe(allowed ? '/restricted' : '/healthy');
+    expect(node.textContent.includes('RESTRICTED_CONTENT')).toBe(allowed);
 });
 
 test('an expired authenticated session returns to the login card', async () => {

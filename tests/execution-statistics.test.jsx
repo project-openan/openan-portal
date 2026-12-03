@@ -9,7 +9,7 @@
  * The view turns GET /rest/v1/orchestrate/execution-records into the six
  * headline cards, the frequency ranking, the status distribution and the
  * per-workflow monthly trend. These tests pin that mapping: record statuses
- * drive the counts, unknown statuses fall back to "success", a missing
+ * drive the counts, unknown statuses are counted separately, a missing
  * psop_name falls back to psop_id and then to "Unknown", and the trend
  * follows the workflow picked in the selector.
  */
@@ -82,14 +82,17 @@ describe('loading and transport', () => {
 });
 
 describe('record aggregation', () => {
-    test('counts each status, folds unknown statuses into success and reports the success rate', async () => {
-        renderView(apiReturning(RECORDS));
+    test('counts unknown and stopped records separately from successful executions', async () => {
+        renderView(apiReturning([
+            ...RECORDS,
+            { execution_id: 'e5', psop_id: 'wf-beta', status: 'stopped', started_at: '2026-02-21T10:00:00Z' },
+        ]));
 
         await screen.findByText('Execution Frequency Ranking');
-        // 2 success (one of them the unknown "archived" record), 1 failed, 1 running out of 4
-        expect(screen.getByText('Success 2 · Failed 1 · Running 1, 4 in total')).toBeTruthy();
-        expect(screen.getAllByText('50.0%').length).toBeGreaterThanOrEqual(2); // success-rate card + top workflow share
-        expect(screen.getByText('4 executions across 3 workflows; table shows Top 3 by execution count')).toBeTruthy();
+        expect(screen.getByText('Success 1 · Failed 1 · Running 1, 5 in total')).toBeTruthy();
+        expect(screen.getAllByText('20.0%').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Stopped').length).toBeGreaterThan(0);
+        expect(screen.getByText('5 executions across 3 workflows; table shows Top 3 by execution count')).toBeTruthy();
         expect(screen.getByText('Total Executions')).toBeTruthy();
         expect(screen.getByText('Workflows')).toBeTruthy();
         expect(screen.getByText('Success Rate')).toBeTruthy();
