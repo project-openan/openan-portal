@@ -46,3 +46,25 @@ jobs:
         if: runner.os == 'Linux'
       - run: npm run test:browser
         if: runner.os == 'Linux'
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Security floors (fails when axios, js-yaml or follow-redirects fall back)
+        run: npm run check:deps
+      - name: npm audit of the production dependencies (report only)
+        run: |
+          set +e
+          npm audit --omit=dev --audit-level=high > audit.txt 2>&1
+          code=$?
+          cat audit.txt
+          {
+            echo '### npm audit (production dependencies, report only)'
+            if [ "$code" -eq 0 ]; then echo 'No findings at high level or above.'
+            elif grep -q 'npm ERR!' audit.txt || grep -q 'npm error' audit.txt; then echo "npm audit itself failed (exit $code), see the log."; exit "$code"
+            else echo "Findings (exit $code):"; echo '```'; tail -n 40 audit.txt; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
