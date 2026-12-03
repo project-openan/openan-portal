@@ -18,7 +18,7 @@
     "integrations:build": "node scripts/build-integrations.mjs",
     "plugins:validate": "node scripts/plugin-artifacts.mjs validate",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:browser": "node scripts/verify-portal-browser.mjs"
   },
   "devDependencies": {
