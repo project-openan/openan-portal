@@ -17,7 +17,29 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # The coverage gate lives in the test script; fail if it is ever weakened
+      # or if vitest measured nothing (the include patterns matching no source
+      # would otherwise report a 100% ratio).
+      - name: Assert the test script still runs coverage
+        run: |
+          node -e "
+            const script = require('./package.json').scripts.test || '';
+            if (!script.includes('--coverage')) {
+              console.error('::error::the test script must run coverage, got: ' + script);
+              process.exit(1);
+            }
+          "
       - run: npm test
+      - name: Assert coverage actually measured source files
+        run: |
+          node -e "
+            const summary = require('./coverage/coverage-summary.json').total.lines;
+            if (!summary.total) {
+              console.error('::error::coverage measured 0 lines - the include patterns matched no source');
+              process.exit(1);
+            }
+            console.log('measured ' + summary.total + ' lines at ' + summary.pct + '%');
+          "
       - run: npm run integrations:build
       - run: npm run build
       - run: npx playwright install --with-deps chromium
