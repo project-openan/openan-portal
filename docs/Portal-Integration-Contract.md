@@ -46,7 +46,7 @@ npm run build:release
 
 `npm run test:browser` 在隔离临时包中编译真实壳层和两个适配器，用受控 HTTP fixture 验证滚轮/键盘、小窗口、认证域隔离、挂起恢复及最小 SDK 示例，不替代五服务业务端到端验收。首次执行先 `npx playwright install chromium`；也可设置 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 使用本机测试浏览器。Linux CI 执行该回归，Windows/Linux 均执行单元测试和构建。
 
-`apply-plugin-registration.sh` 仅作为旧预构建制品的兼容工具，保留补回三类插件及设置 AN 本体 URL 的接口。它支持旧反引号和当前 JSON 风格，幂等且拒绝歧义/未知结构，不依赖 `zu` 等压缩变量名。新源码已经登记五个插件，应重建而非修改 hash 产物；兼容脚本不能替代制品安装和发布校验。
+`apply-plugin-registration.sh` 仅作为旧预构建制品的兼容工具，保留补回三类插件及设置 AN 本体 URL 的接口。它支持旧反引号和当前 JSON 风格，幂等且拒绝歧义/未知结构，不依赖 `zu` 等压缩变量名。新源码已经登记六个插件，应重建而非修改 hash 产物；兼容脚本不能替代制品安装和发布校验。
 
 ## GitCode 组件适配
 

@@ -59,7 +59,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/plugins/registry-
 curl -s http://127.0.0.1:9003/api/orchestrate/rest/v1/orchestrate/workflows          # expect JSON (needs the Orchestration backend)
 ```
 
-Open `http://<server-ip>:9003/` in a browser. The default bundle plugins are Registry Center, Orchestration Center, Observation Center, Virtual Showroom and AN Ontology; Execution Center and Skill Center are built in. Deliver every enabled artifact. Skill Center is marked as demo data. The obsolete `ontology-demo` must not be re-registered.
+Open `http://<server-ip>:9003/` in a browser. The default bundle plugins are Registry Center, Orchestration Center, Observation Center, Virtual Showroom, Scenario Showcase and AN Ontology; Execution Center and Skill Center are built in. Deliver every enabled artifact. Skill Center is marked as demo data. The obsolete `ontology-demo` must not be re-registered.
 
 ## Rollback
 
