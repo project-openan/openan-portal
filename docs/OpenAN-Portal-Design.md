@@ -4,6 +4,21 @@
 >
 > **版本**: 1.0
 > **日期**: 2026-08-26
+>
+> **⚠ 现状说明（2026-12）**: 本文档是 2026-08 的设计记录，以下仓库现状与文中示例已不同，
+> 现行契约以 [Portal-Integration-Contract.md](./Portal-Integration-Contract.md) 与
+> [OpenAN-Portal-Bundle-Loading.md](./OpenAN-Portal-Bundle-Loading.md) 为准：
+>
+> - `plugins/` 源码插件现为 execution-center、hello-portal、orchestration-center、skill-center；
+>   registry-center 仅以 bundle 产物存在（`portal/public/plugins/`），demo-showcase 是模板示例；
+>   观测中心/虚拟展厅/AN 本体/场景演示以 bundle 或 iframe 集成。
+> - bundle 启用清单集中在 `portal/bundled-plugins.json`（6 个插件），不在 `plugins.config.js` 内维护。
+> - `npm run dev` 仅启动 Portal（后端需自备）；`scripts/mock-backend.mjs` 可手动启动 mock（:5000 + :5001）。
+> - Module Federation 依赖已在根 package.json 安装但未接线（`portal/src/remote-loader.js` 为未引用原型），
+>   运行时加载实际走 UMD bundle-loader。
+> - 部署示例（node:20-slim、三服务 docker-compose、EXPOSE 80）与仓库实际实现
+>   （node:22-alpine、单服务 compose、EXPOSE 8080、OBSERVATION_* 变量）不同。
+> - §2.3/§9.3 的文件计数为当时快照，随演进已变化。
 
 ---
 
@@ -162,7 +177,7 @@ openan-website/                                    ← 框架仓库(独立)
 | 包名 | 导出 | 用途 | peerDependencies |
 |------|------|------|-------------------|
 | `@openan/portal` | `PortalApp`, `style.css` | 可复用 Portal 壳 — 接收 `pluginsConfig` prop,内部处理 BrowserRouter、Auth、Theme、i18n、动态 Header、路由、错误边界、插件管理 | `react`, `react-dom`, `react-router-dom`, `react-i18next`, `i18next` |
-| `@openan/portal-sdk` | `PortalContext`, `usePortalContext`, `PortalProvider`, `validateManifest`, `loadEnabledPlugins`, `MockPortal` | 插件规范 & 共享契约 | `react`, `react-dom` |
+| `@openan/portal-sdk` | `PortalContext`, `usePortalContext`, `PortalProvider`, `validateManifest`, `validateManifestMetadata`, `loadEnabledPlugins`, `withPluginDeadline`（`MockPortal` 经子路径 `@openan/portal-sdk/standalone` 导出） | 插件规范 & 共享契约 | `react`, `react-dom` |
 | `@openan/shared-workflow` | `UnifiedWorkflow`, `transformWorkflowToReactFlow` | 共享工作流画布组件 | `react`, `react-dom` |
 
 ---
@@ -247,7 +262,7 @@ function MyPlugin() {
 | `theme` | object | `isDark`、`toggle()`、`setDark(boolean)` — 持久化到 localStorage,在 `<html>` 上应用 `dark` class |
 | `i18n` | i18next | 使用 `useTranslation('your-namespace')` 访问;Portal 在启动时加载插件 locale |
 | `navigate` | function | React Router 的 `navigate(path)` 编程式导航 |
-| `router` | object | `{ location, navigate }` — 当前路由信息 |
+| `router` | object | `{ location, params, navigate }` — 当前路由信息 |
 
 ### 3.3 插件 package.json
 
@@ -578,7 +593,8 @@ import { transformWorkflowToReactFlow, UnifiedWorkflow } from '@openan/shared-wo
 # 框架仓库 (开发 Portal 本身)
 cd openan-website
 npm install
-npm run dev                    # Vite :3003 + mock-backend (:5000 + :5001)
+npm run dev                    # Vite :3003 (仅 Portal, 后端需另行准备;
+                               #  可手动 node scripts/mock-backend.mjs 启动 :5000 + :5001 mock)
 
 # 消费方仓库 (开发业务插件)
 cd your-repo
@@ -723,7 +739,7 @@ npm run dev    ✓  Vite ready at http://localhost:3003 in ~280ms
 | 配置文件实现按需组合 | ✅ | `plugins.config.js` + 运行时启用/禁用 |
 | 为未来扩展(Skill Center)提供标准规范 | ✅ | 写 manifest + 注册即可 |
 | 每个子项目支持独立运行模式 | ✅ | `MockPortal` standalone 模式 |
-| 一键启动开发脚本 | ✅ | `scripts/dev-all.js` + `mock-backend.mjs` |
+| 一键启动开发脚本 | ✅ | `scripts/dev-all.js`（启动 Portal；`mock-backend.mjs` 可手动启动双后端 mock） |
 
 | 非目标 | 合规 | 说明 |
 |--------|------|------|

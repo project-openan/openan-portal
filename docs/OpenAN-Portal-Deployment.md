@@ -54,18 +54,19 @@ Portal 的部署产物由两部分组成:**Portal 壳 + 插件交付物**。插�
 }
 ```
 
-2. **`portal/src/plugins.config.js`** —— 登记 bundle 入口(同源路径 → 本地模式;
-   `http://` 开头 → 远程模式):
+2. **`portal/bundled-plugins.json`** —— 登记 bundle 入口（`portal/src/plugins.config.js`
+   自动导入该清单；entry 写同源路径 `/plugins/<id>` → 本地模式，
+   `http://` 开头 → 远程模式）：
 
-```js
-const bundledPlugins = [
-    { id: 'registry-center-bundle', mode: 'bundle', entry: '/plugins/registry-center', enabled: true },
-    // 远程模式示例:
-    // { id: 'registry-center-remote', mode: 'bundle', entry: 'http://registry-server:5000/plugins/registry-center', enabled: true },
-];
+```json
+[
+    { "id": "registry-center", "mode": "bundle", "entry": "/plugins/registry-center", "enabled": true },
+    { "id": "registry-center-remote", "mode": "bundle", "entry": "http://registry-server:5000/plugins/registry-center", "enabled": false }
+]
 ```
 
-> 源码模式插件不需要任何登记——放入 `plugins/` 目录(含 `plugin.manifest.js`)即自动发现。
+> 源码模式插件不需要任何登记——放入 `plugins/` 目录(含 `plugin.manifest.js`)即自动发现；
+> 其启用/禁用在 `plugins/plugin-overrides.json` 中声明。
 
 ---
 
@@ -85,7 +86,7 @@ Portal 部署根目录(nginx root)的期望结构:
 │   │   ├── index.js                ← UMD,挂 window.__OPENAN_PLUGIN__<id>
 │   │   └── index.css
 │   └── ...
-└── <plugin-static>/                 ← 插件附带的静态资源(如有,如 3D 展厅页面)
+└── plugins/<id>/<附属资源>           ← cards.json、images/ 等静态资源随插件产物目录一并部署
 ```
 
 ---
@@ -112,13 +113,17 @@ node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
 > 独立仓库插件同理,用其自带的 bundle 构建脚本
 > (如 `npm run build:plugin`,产物一般在 `dist-plugin/`)。
 
-### 4.3 独立仓库插件(以本体演示类为例)
+### 4.3 独立仓库插件
 
-独立仓库插件(前端 + 后端一体,如 ontology-demo)在**自己的仓库**构建:
+独立仓库组件（注册中心、编排中心、虚拟展厅等）在**自己的仓库**构建
+（`npm run build:plugin`），产出 `dist-plugin/`（UMD 产物 + manifest + 插件静态资源）；
+部署时用 `npm run plugins:install -- <id>=<dist-plugin 目录>` 校验后 copy 到
+`portal/public/plugins/<id>/`，附属静态资源随目录一并携带。
 
-- Portal 宿主形态: `dist-plugin/`(UMD 产物 + manifest + 插件静态资源)
-- 部署时将产物 copy 到 `<portal-dist>/plugins/<id>/`,
-  静态资源 copy 到 `<portal-dist>/<plugin-static>/`(如 `ontology/`)。
+观测中心与 AN 本体适配器由本仓 `integrations/` 构建（`npm run integrations:build`）。
+AN 本体以独立 origin 的 iframe 嵌入原生编辑器：部署侧编辑
+`integrations/dist-plugin/an-ontology/config.json` 的 `appUrl` 指定编辑器根 URL，
+不再把编辑器静态资源拷贝到 Portal 站点（旧 `ontology-demo` 已移除）。
 
 ---
 
@@ -128,7 +133,7 @@ node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
 1. 构建 Portal            npm run build               → portal/dist/
 2. 构建 bundle 插件        逐插件 vite.bundle.config   → 各 dist-bundle/
 3. 归集产物                copy 各 dist-bundle → <portal-dist>/plugins/<id>/
-4. (独立仓库插件)          copy dist-plugin 内容 → 同上 + 静态资源目录
+4. (独立仓库插件)          npm run plugins:install -- <id>=<dist-plugin>（校验后 copy）
 5. 发布                   将 <portal-dist>/ 置于 nginx root(或整体替换)
 6. 验证                   curl /plugins/<id>/plugin.manifest.json → 200
                           打开 Portal,菜单出现插件项;F12 无加载错误
@@ -136,7 +141,7 @@ node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
 
 ### 5.1 一键部署脚本（推荐）
 
-`scripts/deploy.sh` 将上述"发布 + 配置 + 验证"压缩为一条命令，适用于
+`scripts/deploy-zh.sh` / `deploy-en.sh`（逻辑一致，仅提示语言不同）将上述"发布 + 配置 + 验证"压缩为一条命令，适用于
 全新服务器部署与日常版本更新：
 
 ```bash
@@ -144,10 +149,8 @@ node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
 tar -czf openan-portal-dist.tar.gz index.html assets plugins
 
 # 目标服务器上（与 scripts/openan-portal.nginx.conf、发布包同目录）：
-sudo bash deploy.sh                       # 默认: /OpenA2A-T/openan-portal-frontend, 端口 9003+3003
-sudo bash deploy.sh /data/web 8080 8081   # 自定义目录与端口
-sudo bash deploy.sh --lang zh             # 提示信息强制中文（--lang en 强制英文；
-                                          # 默认按系统 locale 自动选择，亦可用 DEPLOY_LANG）
+sudo bash deploy-zh.sh                      # 默认: /OpenA2A-T/openan-portal-frontend, 端口 9003+3003
+sudo bash deploy-zh.sh /data/web 8080 8081  # 自定义目录与端口（英文提示改用 deploy-en.sh）
 ```
 
 脚本行为：备份旧目录（带时间戳）→ 解压新版 → 渲染并写入

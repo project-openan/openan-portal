@@ -1,5 +1,9 @@
 # OpenAN Portal 统一 Web 框架 — 可分可合的可插拔门户
 
+> **⚠ 历史演示材料（2026-08）**: 以下为方案宣讲快照，插件目录清单、"一键启动 + mock 后端"等细节
+> 与仓库现状不同（见 [OpenAN-Portal-Design.md](./OpenAN-Portal-Design.md) 顶部现状说明与
+> [Portal-Integration-Contract.md](./Portal-Integration-Contract.md)），不建议作为当前实现参考。
+
 ---
 
 ## 第 1 页 · 封面
