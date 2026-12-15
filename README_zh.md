@@ -76,7 +76,7 @@ openan-website/                             ← Portal 壳、SDK 与集成适配
 ├── package.json                            ← npm workspaces 根
 ├── eslint.config.js
 ├── scripts/
-│   └── dev-all.js                          ← 一键启动
+│   └── dev-all.js                          ← 开发启动（仅 Portal；后端需另行准备）
 │
 ├── packages/
 │   └── portal-sdk/                         ← @openan/portal-sdk
@@ -573,7 +573,7 @@ import UnifiedWorkflow from '../orchestration_center/workflow/index.jsx';
 | 配置文件实现按需组合 | ✅ plugins.config.js |
 | 为未来扩展(Skill Center)提供标准集成规范 | ✅ 插件规范 |
 | 每个子项目支持独立运行模式 | ✅ MockPortal |
-| 一键启动开发脚本 | ✅ `scripts/dev-all.js` |
+| 一键启动开发脚本 | ✅ `scripts/dev-all.js`（启动 Portal；`mock-backend.mjs` 可手动启动双后端 mock） |
 
 | 非目标 | 合规 |
 |--------|------|

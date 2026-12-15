@@ -82,7 +82,7 @@ openan-website/                             ← Portal shell, SDK and integratio
 ├── package.json                            ← npm workspaces root
 ├── eslint.config.js
 ├── scripts/
-│   └── dev-all.js                          ← One-click dev startup
+│   └── dev-all.js                          ← Dev startup (Portal only; backends prepared separately)
 │
 ├── packages/
 │   └── portal-sdk/                         ← @openan/portal-sdk
@@ -584,7 +584,7 @@ package that both plugins depend on.
 | Config file for on-demand composition | ✅ plugins.config.js |
 | Standard integration spec for future extensions (Skill Center) | ✅ Plugin spec |
 | Each sub-project supports standalone mode | ✅ MockPortal |
-| One-click dev script | ✅ `scripts/dev-all.js` |
+| One-click dev script | ✅ `scripts/dev-all.js` (starts the Portal; `mock-backend.mjs` can be launched manually for mock backends) |
 
 | No-Goal | Compliance |
 |---------|------------|
