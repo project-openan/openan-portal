@@ -56,7 +56,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/plugins/registry-
 curl -s http://127.0.0.1:9003/api/orchestrate/rest/v1/orchestrate/workflows          # 期望 JSON（需编排中心后端）
 ```
 
-浏览器访问 `http://<服务器IP>:9003/`，导航包括注册中心、编排中心、观测中心、虚拟展厅、场景演示（scenario-showcase）、AN 本体，以及内置的执行中心和技能中心。独立插件必须交付对应制品；技能中心当前标注为演示数据。旧 `ontology-demo` 插件已移除，不应重新注册。
+浏览器访问 `http://<服务器IP>:9003/`，导航包括注册中心、编排中心、观测中心、虚拟展厅、AN 本体，以及内置的执行中心和技能中心。独立插件必须交付对应制品；技能中心当前标注为演示数据。旧 `ontology-demo` 插件已移除，不应重新注册。
 
 ## 回滚
 
@@ -86,6 +86,6 @@ npm run build:release  # 先检查必需插件，再构建 portal/dist/
 
 观测网关配置 `OBSERVATION_URL`（开发/预览默认 `http://127.0.0.1:5002`）；容器也支持 `OBSERVATION_HOST/PORT/SCHEME`。独立 Nginx 按模板调整目标地址。本体必须另行部署原生 T-Box 服务并配置浏览器可达的独立根 URL；HTTPS Portal 需要 HTTPS 编辑器。两组件生产访问控制、编辑器嵌入策略及验证边界见 [适配说明](../integrations/README.md)。
 
-启用清单只有 `portal/bundled-plugins.json` 一处。默认六个 bundle（含场景演示 scenario-showcase）均需交付；如需精简，由交付者显式禁用并重建，不要手改压缩主包。虚拟展厅的 `cards.json` 和 `images/` 会由安装工具一并复制并记录哈希。
+启用清单只有 `portal/bundled-plugins.json` 一处。默认五个 bundle 均需交付；如需精简，由交付者显式禁用并重建，不要手改压缩主包。虚拟展厅的 `cards.json` 和 `images/` 会由安装工具一并复制并记录哈希。
 
 旧包兼容：`bash apply-plugin-registration.sh WEB_ROOT [APP_URL]` 可补回新插件注册、设置 HTTP(S) AN 本体 URL。已完整注册时不重复追加，未知或歧义结构会拒绝且不改变部署文件；修改前保留 `.bak-plugins` 恢复副本。该操作不安装插件制品，也不证明旧包已通过当前发布验收。
