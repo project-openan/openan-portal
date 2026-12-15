@@ -25,7 +25,8 @@ Portal 的部署产物由两部分组成:**Portal 壳 + 插件交付物**。插�
 ```
 
 **关键原则**: 构建产物**不入库**(dist/、dist-bundle/ 均被 .gitignore),全部在部署阶段
-构建与归集;单插件可独立更新,不需要重建 Portal。
+构建与归集;单插件可独立更新,不需要重建 Portal。bundle 交付产物则经 `portal/public/plugins/`
+有意入库（见集成契约），`npm run build` 时随 public/ 一并进入 dist。
 
 ---
 
@@ -80,7 +81,7 @@ Portal 部署根目录(nginx root)的期望结构:
 ├── assets/                          ← Portal 构建(源码模式插件已编译在内)
 │   ├── index-*.js / index-*.css
 │   └── <plugin>-*.js               ← 源码模式插件的懒加载 chunk
-├── plugins/                         ← 本地 Bundle 模式插件产物(部署阶段拷入)
+├── plugins/                         ← 本地 Bundle 模式插件产物（随构建发布；单插件更新可直接替换目录）
 │   ├── <id>/
 │   │   ├── plugin.manifest.json
 │   │   ├── index.js                ← UMD,挂 window.__OPENAN_PLUGIN__<id>
@@ -156,9 +157,9 @@ sudo bash deploy-zh.sh /data/web 8080 8081  # 自定义目录与端口（英文�
 脚本行为：备份旧目录（带时间戳）→ 解压新版 → 渲染并写入
 `/etc/nginx/conf.d/openan-portal.conf` → `nginx -t` 校验通过后 reload →
 自检首页/主包/各插件清单并输出结果（全部通过退出码为 0，可接入 CI）。
-回滚：`mv <WEB_ROOT>.bak-<时间戳> <WEB_ROOT> && nginx -s reload`。
+回滚：`rm -rf <WEB_ROOT> && cp -a <WEB_ROOT>.bak-<时间戳> <WEB_ROOT> && nginx -s reload`（备份为 `cp -a` 副本，脚本结束时输出同一命令）。
 
-前置条件与后端网关依赖（编排中心 :5001 / 注册中心 :5000 / 本体 :8787）
+前置条件与后端网关依赖（编排中心 :5001 / 注册中心 :5000；AN 本体编辑器为独立 origin，另行部署）
 见第 6 节 nginx 配置；完整部署文档随发布包提供（README-DEPLOY.md）。
 
 ---

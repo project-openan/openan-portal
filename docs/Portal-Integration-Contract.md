@@ -54,6 +54,6 @@ npm run build:release
 
 观测适配器读取 `/rest/v1/observe/traces` 及详情，展示真实会话、拓扑节点/连线、指标与最近 200 条交互。请求完成后间隔 5 秒刷新快照，不是 SSE，也不控制任何 Task-T 或 Notification-T 订阅；不会根据某条通知的 completed 状态断开引擎订阅。切换会话和卸载取消旧请求，失败明确显示，不把 SPA HTML 或错误包络当作空数据。
 
-AN 本体通过独立 origin 的原生 T-Box 编辑器嵌入，继续使用原服务的工作区协议和 `/static` 资产，不把这些通用根路径代理进 Portal。`config.json` 的 `appUrl` 必须是无凭据、无查询参数的 HTTP(S) 根 URL；HTTPS Portal 不允许降级到 HTTP，禁止同源递归嵌入。旧 `__OPENAN_ONTOLOGY_APP_URL__` 注入优先兼容。未配置时明确报错；不伪造编辑器或 A-Box 菜单。切走菜单会卸载编辑器，需先导出成果，主题/语言保留原编辑器行为。
+AN 本体通过独立 origin 的原生 T-Box 编辑器嵌入，继续使用原服务的工作区协议和 `/static` 资产，不把这些通用根路径代理进 Portal。`config.json` 的 `appUrl` 必须是无凭据、无查询参数的 HTTP(S) 根 URL；HTTPS Portal 不允许降级到 HTTP，禁止同源递归嵌入。旧 `__OPENAN_ONTOLOGY_APP_URL__` 注入优先兼容。未配置时明确报错；不伪造编辑器或 A-Box 菜单。AN 本体声明 `keepMounted: true`，切走菜单仅隐藏容器、保留已打开工作区（不提供数据持久化）；主题/语言保留原编辑器行为。
 
 这些服务目前没有与 Portal 共用的后端鉴权协议。Portal 登录页面不是它们的服务端访问控制：生产环境需由受控网关/网络 ACL 保护观测读取与编辑器 origin，并为编辑器配置允许 Portal 的 `frame-ancestors`。禁止把 Portal cookie/token 拼入 iframe URL；观测后端的 Langfuse 密钥也不会带到浏览器。
