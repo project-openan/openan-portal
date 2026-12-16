@@ -3,6 +3,13 @@
 > **基于**: OpenAN-Portal-Design.md (构建时集成方案)
 > **变更**: 从构建时集成 → 运行时集成 (Module Federation)
 > **日期**: 2026-08-26
+>
+> **⚠ 未实施说明（2026-12）**: 本方案的 Module Federation / remoteEntry.js 路线未按本文落地。
+> 运行时插件加载实际由 UMD bundle 方案承担（见
+> [OpenAN-Portal-Bundle-Loading.md](./OpenAN-Portal-Bundle-Loading.md)）：远程入口即
+> `http://` 开头的 bundle entry，由 bundle-loader 注入 `<script>/<link>` 并读取
+> `window.__OPENAN_PLUGIN__<id>` 全局变量；`@module-federation/*` 依赖已在根 package.json
+> 安装但未接线（`portal/src/remote-loader.js` 为未被引用的原型）。本文保留为方案记录。
 
 ---
 

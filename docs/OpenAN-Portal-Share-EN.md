@@ -1,5 +1,10 @@
 # OpenAN Portal Unified Web Framework — A Composable Pluggable Portal
 
+> **⚠ Historical presentation (2026-08)**: The content below is a presentation snapshot.
+> Plugin directory listings, "one-click dev + mock backends", and similar details no longer
+> match the repository (see the status note at the top of [OpenAN-Portal-Design.md](./OpenAN-Portal-Design.md)
+> and [Portal-Integration-Contract.md](./Portal-Integration-Contract.md)); do not use as current implementation reference.
+
 ---
 
 ## Page 1 · Cover

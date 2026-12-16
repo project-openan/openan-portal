@@ -5,7 +5,7 @@ Portal 负责导航、登录入口、主题语言上下文、插件隔离和网�
 | 组件 | Portal 页面来源 | 本轮处理 |
 | --- | --- | --- |
 | 注册中心 | registry-center-web 原生 AgentRegistry | 注入网关客户端、SSE URL；独立语言 namespace；健康标签与空时间；按管理接口 registration.layer 显示真实层级 |
-| 编排中心 | workflow-designer 原生编排、执行、技能页面 | 三个具名导出；引入完整 CSS；禁用 Portal 中重复的执行/技能源码插件 |
+| 编排中心 | workflow-designer 原生编排、执行、技能页面 | 三个具名导出；引入完整 CSS；执行/技能源码插件在当前交付中仍启用（`plugins/plugin-overrides.json`），是否由 bundle 接管由交付者决定 |
 | 虚拟展厅 | openan-demo 原生 virtual-showroom 插件 | 保持配置卡片与原生样式，修复宿主固定高度下长页无法滚动 |
 | 可观测中心 | 真实观测服务只读实时适配器 + 可选 observation-web 原生回放 | 实时与演示明确区分；原生回放通过专用 origin 嵌入 |
 | 本体中心 | an-ontology 原生 T-Box 编辑器 | 专用 origin 嵌入；切换菜单保留已打开的工作区 |
@@ -14,7 +14,7 @@ Portal 负责导航、登录入口、主题语言上下文、插件隔离和网�
 
 组件的 `plugin.metadata.js` 是编排插件路由/菜单的单一来源。源码 manifest 与 UMD 构建引用相同 metadata；版本来自组件 package.json。路由可以声明 `componentExport`，例如 `ExecutionCenterPlugin`，宿主必须选择指定导出，缺失时明确失败。未声明时保持默认导出行为。
 
-Portal 的 bundled 配置为编排插件声明 `/orchestration`、`/execution`、`/skills` 三条 `requiredRoutes`。安装、校验及运行加载均拒绝缺少路由的旧制品，避免旧 bundle 悄悄丢失功能。菜单提供 `label` 作为 namespaced 语言资源尚未加载时的可读回退。
+Portal 的 bundled 配置为编排插件声明 `requiredRoutes`（当前清单为 `/orchestration`；执行/技能页面在当前交付中由源码插件提供，受 `plugins/plugin-overrides.json` 控制）。安装、校验及运行加载均拒绝缺少声明路由的旧制品，避免旧 bundle 悄悄丢失功能。菜单提供 `label` 作为 namespaced 语言资源尚未加载时的可读回退。
 
 业务 API 注入在原生子页面 effect 发起请求前完成；卸载时恢复组件默认客户端。注册中心 EventSource 与 axios 使用同一个网关，不受独立部署时保存的直接服务 IP 配置影响。组件翻译放入独立 namespace，不覆盖宿主和其他组件的默认资源。
 

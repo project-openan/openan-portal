@@ -63,7 +63,7 @@ Web 页面写成插件(每个插件带一个清单文件,声明菜单按钮、�
 | 包名 | 导出 | 用途 |
 |------|------|------|
 | `@openan/portal` | `PortalApp`, `style.css` | 可复用 Portal 壳 —— 接收 `pluginsConfig` prop,内部处理 BrowserRouter、认证、主题、i18n、动态 Header、路由、错误边界 |
-| `@openan/portal-sdk` | `PortalContext`, `usePortalContext`, `PortalProvider`, `validateManifest`, `loadEnabledPlugins`, `MockPortal` | 插件规范 & 共享契约 —— 插件通过 `usePortalContext()` 访问框架服务 |
+| `@openan/portal-sdk` | `PortalContext`, `usePortalContext`, `PortalProvider`, `validateManifest`, `validateManifestMetadata`, `loadEnabledPlugins`, `withPluginDeadline`（`MockPortal` 经子路径 `@openan/portal-sdk/standalone` 导出） | 插件规范 & 共享契约 —— 插件通过 `usePortalContext()` 访问框架服务 |
 
 **Peer dependencies**(消费方需自行安装):
 `react`, `react-dom`, `react-router-dom`, `react-i18next`, `i18next`,
@@ -76,7 +76,7 @@ openan-website/                             ← Portal 壳、SDK 与集成适配
 ├── package.json                            ← npm workspaces 根
 ├── eslint.config.js
 ├── scripts/
-│   └── dev-all.js                          ← 一键启动
+│   └── dev-all.js                          ← 开发启动（仅 Portal；后端需另行准备）
 │
 ├── packages/
 │   └── portal-sdk/                         ← @openan/portal-sdk
@@ -121,7 +121,7 @@ openan-website/                             ← Portal 壳、SDK 与集成适配
 │           └── loading.jsx
 │
 ├── integrations/                           ← 观测/本体独立 UMD 适配器
-└── plugins/                                ← 插件目录(自动发现)
+├── plugins/                                ← 插件目录(自动发现)
     ├── plugin-overrides.json               ← 按交付场景启用/禁用插件
     ├── hello-portal/                       ← 参考实现插件 —— 新插件以此为起点
     │   ├── package.json                    ← @openan-plugins/hello-portal
@@ -132,6 +132,8 @@ openan-website/                             ← Portal 壳、SDK 与集成适配
     ├── orchestration-center/               ← 编排中心插件
     ├── execution-center/                   ← 执行中心插件
     └── skill-center/                      ← 技能中心源码插件
+
+└── portal/bundled-plugins.json             ← bundle 启用清单（唯一交付注册表）
 ```
 
 ## 插件规范
@@ -228,7 +230,7 @@ function MyPlugin() {
 | `theme` | object | `isDark`(布尔)、`toggle()`、`setDark(布尔)` — 持久化到 localStorage,在 `<html>` 上应用 `dark` class |
 | `i18n` | i18next 实例 | 在组件中用 `useTranslation('your-namespace')`;Portal 在启动时加载插件 locale |
 | `navigate` | function | React Router 的 `navigate(path)`,用于编程式导航 |
-| `router` | object | `{ location, navigate }` — 当前位置 + 导航函数 |
+| `router` | object | `{ location, params, navigate }` — 当前位置 + 导航函数 |
 
 ## 消费方仓库接入
 
@@ -304,7 +306,7 @@ createRoot(document.getElementById('root')).render(
 - `<BrowserRouter>`(React Router)
 - `<ThemeProvider>`(暗色/亮色, localStorage)
 - `<AuthProvider>`(通过后端 cookie 进行登录/登出/认证检查)
-- `<PortalShell>`(插件加载、动态 Header、路由渲染,含 `<Suspense>` + `<ErrorBoundary>`)
+- 插件加载器、动态 Header、路由渲染(含 `<Suspense>` + `<ErrorBoundary>`)
 - i18n 初始化(基础翻译 + 插件 namespace 加载)
 
 ### 步骤 4: 消费方 `plugins.config.js`
@@ -544,7 +546,7 @@ import UnifiedWorkflow from '../orchestration_center/workflow/index.jsx';
 | 函数 | 使用方 | 包 |
 |------|--------|-----|
 | `authCheck`, `login`, `logout`, `register`, `changePassword` | Portal 壳 | `@openan/portal`(已包含) |
-| `getAgentCards` | 3 个插件 | `@openan/shared-api`(共享) |
+| `getAgentCards` | 注册中心插件（自身 gateway） | 插件内 `api` 调用——本仓无独立 shared-api 包 |
 | `getWorkflows`, `parsePdf`, `handlePlan`, `generateWorkflowFromIntent` 等 | 编排中心 | 插件内 |
 | `matchWorkflows`, `getStartProcessStreamUrl`, `getExecutionRecords` 等 | 执行中心 | 插件内 |
 
@@ -573,7 +575,7 @@ import UnifiedWorkflow from '../orchestration_center/workflow/index.jsx';
 | 配置文件实现按需组合 | ✅ plugins.config.js |
 | 为未来扩展(Skill Center)提供标准集成规范 | ✅ 插件规范 |
 | 每个子项目支持独立运行模式 | ✅ MockPortal |
-| 一键启动开发脚本 | ✅ `scripts/dev-all.js` |
+| 一键启动开发脚本 | ✅ `scripts/dev-all.js`（启动 Portal；`mock-backend.mjs` 可手动启动双后端 mock） |
 
 | 非目标 | 合规 |
 |--------|------|

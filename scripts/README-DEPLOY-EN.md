@@ -59,7 +59,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/plugins/registry-
 curl -s http://127.0.0.1:9003/api/orchestrate/rest/v1/orchestrate/workflows          # expect JSON (needs the Orchestration backend)
 ```
 
-Open `http://<server-ip>:9003/` in a browser. The default bundle plugins are Registry Center, Orchestration Center, Observation Center, Virtual Showroom and AN Ontology; Execution Center and Skill Center are built in. Deliver every enabled artifact. Skill Center is marked as demo data. The obsolete `ontology-demo` must not be re-registered.
+Open `http://<server-ip>:9003/` in a browser. The default bundle plugins are Registry Center, Orchestration Center, Observation Center, Virtual Showroom, Scenario Showcase and AN Ontology; Execution Center and Skill Center are built in. Deliver every enabled artifact. Skill Center is marked as demo data. The obsolete `ontology-demo` must not be re-registered.
 
 ## Rollback
 
@@ -80,12 +80,12 @@ npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtua
 npm run integrations:build
 # Set appUrl in integrations/dist-plugin/an-ontology/config.json to the editor's public dedicated origin root.
 npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
-npm run build:release
-# portal/dist/plugins.release.json records versions and hashes for all assets.
+npm run build:release  # checks required plugins first, then builds portal/dist/
+# portal/dist/plugins.release.json records versions and hashes for all assets; plugins.enabled drives the deployment self-check.
 # Package portal/dist/ as openan-portal-dist.tar.gz with the deployment scripts.
 ```
 
-`npm run build` builds the shell, not a complete release. Release and Docker builds require every enabled bundle; missing artifacts fail rather than silently disabling a plugin. For a reduced delivery, explicitly edit the JSON registry and rebuild. Remote runtime bundles need separate delivery verification.
+`npm run build` builds the shell, not a complete release. Release and Docker builds require every enabled bundle (six by default); missing artifacts fail rather than silently disabling a plugin. For a reduced delivery, explicitly edit the JSON registry and rebuild. Remote runtime bundles need separate delivery verification.
 
 Set `OBSERVATION_URL` for dev/preview (default `http://127.0.0.1:5002`); containers also accept `OBSERVATION_HOST/PORT/SCHEME`. Adjust standalone Nginx's target separately. Deploy the native T-Box service and configure its browser-reachable dedicated origin root; HTTPS Portal requires an HTTPS editor. See [adapter setup](../integrations/README.md) for access control, embedding policy and verification boundaries.
 

@@ -52,7 +52,7 @@ dist-bundle/
     "id": "demo-showcase",
     "name": "Demo Showcase",
     "version": "1.0.0",
-    "backend": { "gateway": "/api/registry" },
+    "backend": { "gateway": "/api/registry-center" },
     "menu": [{
         "id": "demos",
         "labelKey": "demo-showcase:nav.demos",
@@ -220,33 +220,39 @@ mkdir -p ../../portal/public/plugins/demo-showcase
 cp dist-bundle/* ../../portal/public/plugins/demo-showcase/
 ```
 
-**CI 自动化**(推荐):
+**CI 自动化**(已有):
 
-```yaml
-# .github/workflows/plugin-bundle.yml
-- name: Build & install plugin artifacts
-  run: |
-    for plugin in registry-center orchestration-center; do
-      cd plugins/$plugin
-      node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
-      mkdir -p ../../portal/public/plugins/$plugin
-      cp dist-bundle/* ../../portal/public/plugins/$plugin/
-      cd ../..
-    done
+仓库内 `.github/workflows/plugin-sync.yml` 负责制品同步：下载插件制品 → 覆盖
+`portal/public/plugins/<id>/` → 注册进 `portal/bundled-plugins.json` → 自动 PR 合并。
+本仓库插件的本地手动构建/安装可用以下循环（以 orchestration-center 为例）：
+
+```bash
+for plugin in orchestration-center; do
+  cd plugins/$plugin
+  node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
+  mkdir -p ../../portal/public/plugins/$plugin
+  cp dist-bundle/* ../../portal/public/plugins/$plugin/
+  cd ../..
+done
 ```
 
-### 4.3 Portal 注册(plugins.config.js)
+### 4.3 Portal 登记(bundled-plugins.json)
 
-```js
-const bundledPlugins = [
+在 `portal/bundled-plugins.json` 登记条目（`portal/src/plugins.config.js` 自动导入该清单）：
+
+```json
+[
     {
-        id: 'demo-showcase',           // id 用于菜单/禁用管理
-        mode: 'bundle',                // ★ 声明产物模式
-        entry: '/plugins/demo-showcase', // ★ 相对路径 → 本地模式
-        enabled: true,
-    },
-];
+        "id": "demo-showcase",
+        "mode": "bundle",
+        "entry": "/plugins/demo-showcase",
+        "enabled": true
+    }
+]
 ```
+
+- `id` 用于菜单/禁用管理；`mode: "bundle"` 声明产物模式；
+  `entry` 为相对路径 → 本地模式，`http(s)://` 开头 → 远程模式。
 
 **判定规则: `entry` 以 `/` 开头 = 本地模式(同源),以 `http(s)://` 开头 = 远程模式。**
 
@@ -303,24 +309,25 @@ node scripts/plugin-artifact-server.mjs
 # → http://127.0.0.1:5500 提供 dist-bundle 目录,CORS: *
 ```
 
-### 5.3 Portal 注册(plugins.config.js)
+### 5.3 Portal 登记(bundled-plugins.json)
 
-```js
-const bundledPlugins = [
+在 `portal/bundled-plugins.json` 登记（`http://` 开头的 entry → 远程模式）：
+
+```json
+[
     {
-        id: 'demo-showcase-remote',
-        mode: 'bundle',
-        entry: 'http://localhost:5500/plugins/demo-showcase',  // ★ http:// 开头 → 远程模式
-        enabled: true,
+        "id": "demo-showcase-remote",
+        "mode": "bundle",
+        "entry": "http://localhost:5500/plugins/demo-showcase",
+        "enabled": true
     },
-    // 生产示例:
-    // {
-    //     id: 'registry-center',
-    //     mode: 'bundle',
-    //     entry: 'http://registry-center:5000/plugins/registry-center',
-    //     enabled: true,
-    // },
-];
+    {
+        "id": "registry-center",
+        "mode": "bundle",
+        "entry": "http://registry-center:5000/plugins/registry-center",
+        "enabled": false
+    }
+]
 ```
 
 ### 5.4 加载流程
@@ -367,7 +374,7 @@ git tag v1.1.0
 | 文件 | 职责 |
 |------|------|
 | `portal/src/bundle-loader.js` | 统一加载器:fetch manifest → 注入 css → 注入 js → 读全局变量 → 包装 routes |
-| `portal/src/plugins.config.js` | 注册表:`mode: 'bundle'` + `entry` 声明产物模式 |
+| `portal/bundled-plugins.json` + `portal/src/plugins.config.js` | bundle 启用清单与注册表:`mode: 'bundle'` + `entry` 声明产物模式 |
 | `portal/src/PortalApp.jsx` | 启动时分流:source 插件走 Vite 编译,bundle 插件走 bundle-loader |
 | `plugins/<id>/vite.bundle.config.js` | 插件独立打包配置(UMD + external React) |
 | `portal/public/plugins/<id>/` | 本地模式产物目录 |
@@ -387,7 +394,7 @@ cp dist-bundle/* ../../portal/public/plugins/demo-showcase/
 # 2b. 远程模式:启动静态服务
 node ../../scripts/plugin-artifact-server.mjs
 
-# 3. 在 plugins.config.js 注册(本地或远程,见上文)
+# 3. 在 portal/bundled-plugins.json 登记(本地或远程,见上文)
 
 # 4. 启动 Portal 验证
 cd ../../portal

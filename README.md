@@ -69,7 +69,7 @@ plugin routes with lazy loading and error boundaries.
 | Package | Exports | Purpose |
 |---------|---------|---------|
 | `@openan/portal` | `PortalApp`, `style.css` | The reusable Portal shell — accepts `pluginsConfig` prop, internally handles BrowserRouter, Auth, Theme, i18n, dynamic Header, routing, error boundaries |
-| `@openan/portal-sdk` | `PortalContext`, `usePortalContext`, `PortalProvider`, `validateManifest`, `loadEnabledPlugins`, `MockPortal` | Plugin spec & shared contracts — plugins use `usePortalContext()` to access framework services |
+| `@openan/portal-sdk` | `PortalContext`, `usePortalContext`, `PortalProvider`, `validateManifest`, `validateManifestMetadata`, `loadEnabledPlugins`, `withPluginDeadline` (`MockPortal` via the `@openan/portal-sdk/standalone` subpath) | Plugin spec & shared contracts — plugins use `usePortalContext()` to access framework services |
 
 **Peer dependencies** (consumer must install):
 `react`, `react-dom`, `react-router-dom`, `react-i18next`, `i18next`,
@@ -82,7 +82,7 @@ openan-website/                             ← Portal shell, SDK and integratio
 ├── package.json                            ← npm workspaces root
 ├── eslint.config.js
 ├── scripts/
-│   └── dev-all.js                          ← One-click dev startup
+│   └── dev-all.js                          ← Dev startup (Portal only; backends prepared separately)
 │
 ├── packages/
 │   └── portal-sdk/                         ← @openan/portal-sdk
@@ -235,7 +235,7 @@ function MyPlugin() {
 | `theme` | object | `isDark` (boolean), `toggle()`, `setDark(boolean)` — persisted to localStorage, applies `dark` class on `<html>` |
 | `i18n` | i18next instance | Use `useTranslation('your-namespace')` in components; Portal loads plugin locales at startup |
 | `navigate` | function | React Router's `navigate(path)` for programmatic navigation |
-| `router` | object | `{ location, navigate }` — current location + navigate function |
+| `router` | object | `{ location, params, navigate }` — current location + navigate function |
 
 ## Consumer Repo Integration
 
@@ -312,8 +312,8 @@ createRoot(document.getElementById('root')).render(
 - `<BrowserRouter>` (React Router)
 - `<ThemeProvider>` (dark/light, localStorage)
 - `<AuthProvider>` (login/logout/auth-check via backend cookie)
-- `<PortalShell>` (plugin loading, dynamic Header, route rendering with
-  `<Suspense>` + `<ErrorBoundary>`)
+- Plugin loader + dynamic Header, route rendering with
+  `<Suspense>` + `<ErrorBoundary>`
 - i18n initialization (base translations + plugin namespace loading)
 
 ### Step 4: Consumer `plugins.config.js`
@@ -559,7 +559,7 @@ package that both plugins depend on.
 | Functions | Used by | Package |
 |-----------|---------|---------|
 | `authCheck`, `login`, `logout`, `register`, `changePassword` | Portal Shell | `@openan/portal` (already included) |
-| `getAgentCards` | 3 plugins | `@openan/shared-api` (shared) |
+| `getAgentCards` | registry-center plugin (own gateway) | Plugin-local `api` calls — this repo has no separate shared-api package |
 | `getWorkflows`, `parsePdf`, `handlePlan`, `generateWorkflowFromIntent`, etc. | Orchestration Center | Plugin-local |
 | `matchWorkflows`, `getStartProcessStreamUrl`, `getExecutionRecords`, etc. | Execution Center | Plugin-local |
 
@@ -584,7 +584,7 @@ package that both plugins depend on.
 | Config file for on-demand composition | ✅ plugins.config.js |
 | Standard integration spec for future extensions (Skill Center) | ✅ Plugin spec |
 | Each sub-project supports standalone mode | ✅ MockPortal |
-| One-click dev script | ✅ `scripts/dev-all.js` |
+| One-click dev script | ✅ `scripts/dev-all.js` (starts the Portal; `mock-backend.mjs` can be launched manually for mock backends) |
 
 | No-Goal | Compliance |
 |---------|------------|
