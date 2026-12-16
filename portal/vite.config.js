@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import { backendProxy } from '../scripts/backend-proxy.js';
+import { backendProxy, registrySessionPlugin } from '../scripts/backend-proxy.js';
 
 const root = import.meta.dirname;
 const workspaceRoot = path.resolve(root, '..');
@@ -106,6 +106,7 @@ export default defineConfig({
         proxy: backendProxy(),
     },
     plugins: [
+        registrySessionPlugin,
         react(),
         openanPluginDiscovery(),
     ],

@@ -36,3 +36,24 @@ export function backendProxy(env = process.env) {
     }
     return proxy;
 }
+
+// Run before the Vite proxy selects a target. Do not mutate shared proxy options.
+function registrySessionGateway(server) {
+    server.middlewares.use((req, _res, next) => {
+        const match = req.url.match(/^(?:\/api\/(?:registry-center|registry))?\/rest\/v1\/registry(?:-center)?\/(.+)$/);
+        if (match) {
+            if (!req.headers.authorization && /(?:^|;\s*)session_token=[^;]+/.test(req.headers.cookie ?? '')) {
+                req.url = '/rest/v1/orchestrate/registry/' + match[1];
+            } else {
+                delete req.headers.cookie;
+            }
+        }
+        next();
+    });
+}
+
+export const registrySessionPlugin = {
+    name: 'portal-registry-session',
+    configureServer: registrySessionGateway,
+    configurePreviewServer: registrySessionGateway,
+};

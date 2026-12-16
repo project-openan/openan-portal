@@ -369,3 +369,14 @@ test('guests see only plugin management inside the settings menu', async () => {
     expect(buttons('User Management')).toHaveLength(0);
     expect(buttons('Change Password')).toHaveLength(0);
 });
+
+test('an unsaved account never adopts another user’s local plugin choices', async () => {
+    localStorage.setItem('openan-disabled-plugins', '["healthy"]');
+    localStorage.setItem('openan-disabled-plugins-owner', 'other');
+    mocks.authCheck.mockResolvedValue({ auth_required: true, authenticated: true, username: 'operator', role: 'user' });
+    mocks.getDisabledPlugins.mockResolvedValue({ disabled_plugins: [], stored: false });
+    await render([plugin('healthy')]);
+    await flush();
+    expect(node.textContent).toContain('HEALTHY_CONTENT');
+    expect(apiSetDisabledPlugins).not.toHaveBeenCalled();
+});

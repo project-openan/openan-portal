@@ -37,6 +37,29 @@ import api, { createApi, getDisabledPlugins, setDisabledPlugins } from './servic
 import './i18n';
 
 const DISABLED_KEY = 'openan-disabled-plugins';
+const OWNER_KEY = 'openan-disabled-plugins-owner';
+
+function localChoices(user) {
+    try {
+        const owner = localStorage.getItem(OWNER_KEY);
+        if (owner && owner !== user) return [];
+        const ids = JSON.parse(localStorage.getItem(DISABLED_KEY) || '[]');
+        return Array.isArray(ids) ? ids : [];
+    } catch {
+        return [];
+    }
+}
+
+function cacheChoices(user, ids) {
+    try {
+        // Never associate a previous account's list with a new owner if a write fails.
+        localStorage.removeItem(DISABLED_KEY);
+        localStorage.setItem(OWNER_KEY, user || '');
+        localStorage.setItem(DISABLED_KEY, JSON.stringify(ids));
+    } catch {
+        console.warn('[Portal] Plugin preference could not be persisted');
+    }
+}
 // Stable lazy wrappers keyed by "<pluginId>:<path>". Recreated wrappers would be
 // new component types on every route recompute, remounting retained native pages.
 const lazyRouteCache = new Map();
@@ -66,14 +89,8 @@ function PortalShell({ pluginsConfig }) {
     // Guest-mode auth dialog: null | 'login' | 'register'
     const [authModal, setAuthModal] = useState(null);
     const [showChangePassword, setShowChangePassword] = useState(false);
-    const [disabledIds, setDisabledIds] = useState(() => {
-        try {
-            const saved = localStorage.getItem(DISABLED_KEY);
-            return new Set(saved ? JSON.parse(saved) : []);
-        } catch {
-            return new Set();
-        }
-    });
+    const [disabledIds, setDisabledIds] = useState(() => new Set(localChoices(auth.currentUser)));
+
     const [retainedPaths, setRetainedPaths] = useState([]);
 
     useEffect(() => {
@@ -136,51 +153,38 @@ function PortalShell({ pluginsConfig }) {
     }, [pluginsConfig]);
 
     const togglePlugin = useCallback((id) => {
-        setDisabledIds((prev) => {
-            const next = new Set(prev);
-            if (next.has(id)) next.delete(id);
-            else next.add(id);
-            try { localStorage.setItem(DISABLED_KEY, JSON.stringify([...next])); }
-            catch { console.warn('[Portal] Plugin preference could not be persisted'); }
-            // Signed-in users keep their choices server-side too, so the
-            // preference follows the account instead of the browser.
-            if (auth.isAuthenticated) {
-                setDisabledPlugins([...next]).catch(() => {
-                    console.warn('[Portal] Per-user plugin preference could not be saved');
-                });
-            }
-            return next;
-        });
-    }, [auth.isAuthenticated]);
+        const next = new Set(disabledIds);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        setDisabledIds(next);
+        cacheChoices(auth.currentUser, [...next]);
+        if (auth.isAuthenticated) {
+            setDisabledPlugins([...next]).catch(() => {
+                console.warn('[Portal] Per-user plugin preference could not be saved');
+            });
+        }
+    }, [auth.currentUser, auth.isAuthenticated, disabledIds]);
 
-    // Per-user plugin preferences: once signed in, the saved preference list
-    // replaces the browser-local one (guests keep localStorage). A user who
-    // never saved preferences adopts the browser-local list once.
     useEffect(() => {
-        if (!auth.isAuthenticated) return undefined;
+        const user = auth.currentUser;
+        const local = localChoices(user);
         let active = true;
-        (async () => {
-            try {
-                const prefs = await getDisabledPlugins();
-                if (!active || !prefs || !Array.isArray(prefs.disabled_plugins)) return;
-                let ids = prefs.disabled_plugins;
-                if (!prefs.stored) {
-                    try {
-                        const localSaved = JSON.parse(localStorage.getItem(DISABLED_KEY) || '[]');
-                        if (Array.isArray(localSaved) && localSaved.length > 0) {
-                            await setDisabledPlugins(localSaved);
-                            ids = localSaved;
-                        }
-                    } catch { /* malformed local data keeps the server list */ }
-                }
-                if (active) setDisabledIds(new Set(ids));
-            } catch {
-                // Preference loading is best-effort: browsing continues with
-                // the browser-local state when the endpoint is unavailable.
+        const load = async () => {
+            if (!auth.isAuthenticated) return local;
+            const prefs = await getDisabledPlugins();
+            if (!active || !Array.isArray(prefs?.disabled_plugins)) return local;
+            if (!prefs.stored && local.length) {
+                cacheChoices(user, local);
+                await setDisabledPlugins(local);
+                return local;
             }
-        })();
+            return prefs.disabled_plugins;
+        };
+        load().catch(() => local).then(ids => {
+            if (active) setDisabledIds(new Set(ids));
+        });
         return () => { active = false; };
-    }, [auth.isAuthenticated]);
+    }, [auth.currentUser, auth.isAuthenticated]);
 
     // Filter navigation and route registration through the same session permissions.
     const permittedPlugins = useMemo(() => {
