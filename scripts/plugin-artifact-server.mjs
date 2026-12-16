@@ -21,11 +21,8 @@
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 
-// Serve the workspace plugins/ directory by default; override with PLUGIN_ARTIFACT_ROOT.
-const pluginRoot = process.env.PLUGIN_ARTIFACT_ROOT
-    || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'plugins');
+const pluginRoot = 'D:/OpenAN-Github/orchestration-center-analysis/openan-website/plugins';
 
 const server = http.createServer((req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
