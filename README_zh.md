@@ -155,7 +155,7 @@ export default {
         icon: Share2,                 // lucide-react 图标组件
         order: 2,                    // 导航栏排序位置
         route: '/orchestration',     // 激活此项的路由路径
-        permissions: [],             // (未来)所需权限
+        permissions: [],             // 当前会话必须具备列出的全部权限
     }],
 
     // ── 路由 ── 在 Portal 内部注册到 React Router,组件懒加载(独立 chunk)
@@ -163,7 +163,7 @@ export default {
         path: '/orchestration',      // 路由路径
         component: () => import('./src/index.jsx'),  // 懒加载导入
         menuId: 'orchestration',     // 关联菜单项(用于高亮当前项)
-        permissions: [],             // (未来)所需权限
+        permissions: [],             // 当前会话必须具备列出的全部权限
     }],
 
     // ── i18n ── 插件专属翻译,在 Portal 启动时加载,使用独立 namespace 避免冲突
@@ -558,7 +558,7 @@ import UnifiedWorkflow from '../orchestration_center/workflow/index.jsx';
 
 ## 当前交付
 
-`portal/bundled-plugins.json` 默认启用注册中心、编排中心、观测中心、虚拟展厅和 AN 本体五个独立 bundle。先安装全部制品，再执行 `npm run build:release`；仅构建壳层不等于完整交付通过。操作见[部署指南](./scripts/README-DEPLOY.md)。
+`portal/bundled-plugins.json` 默认启用注册中心、编排中心、观测中心、虚拟展厅、AN 本体和场景展示 **6** 个独立 bundle。先安装全部制品，再执行 `npm run build:release`；仅构建壳层不等于完整交付通过。操作见[部署指南](./scripts/README-DEPLOY.md)。
 
 ## Issue #77 合规性
 
@@ -578,3 +578,11 @@ import UnifiedWorkflow from '../orchestration_center/workflow/index.jsx';
 | 不做跨子应用 state 共享 / 事件总线 | ✅ 插件通过后端 API 通信 |
 | 不做独立版本管理服务 | ✅ 显式 bundle 清单, 校验后统一交付 |
 | 不改后端 API 层 | ✅ 后端不变 |
+
+## 插件交付与访问控制
+
+默认交付的独立 bundle 为 `registry-center`、`orchestration-center`、`observation-center`、`virtual-showroom`、`an-ontology`、`scenario-showcase`。执行中心是源码插件。执行中心和观测中心各有两个菜单项，分别按 manifest 的 `group` 合并展示。菜单按钮数与 bundle 数不同。
+
+`routes[].permissions` 和 `menu[].permissions` 的每项都必须满足。当前仅管理员拥有 `portal:admin`，未识别权限禁止访问。受限路由不挂载，直接访问时回到可用路由。后端独立鉴权。
+
+带 `session_token` 的注册中心插件请求经编排中心 `/rest/v1/orchestrate/registry/` 校验会话。编排中心沿用 `AGENT_REGISTRY_URL`、`REGISTRY_ACCESS_TOKEN` 或客户端证书，凭据仅保存在服务端。管理、审核、日志及健康监控需管理员账号，且注册中心须授权服务身份执行相应操作。先升级编排中心，再升级门户。显式 Authorization 走原注册中心路径，优先于会话。

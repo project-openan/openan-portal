@@ -89,3 +89,38 @@ test('observation gateway rejects ingestion writes in dev and preview', async ()
         expect(response.status).toBe(404);
     }
 });
+
+test.each([
+    ['/api/registry-center/rest/v1/registry-center/agent-cards', 'agent-cards'],
+    ['/api/registry/rest/v1/registry/agent-cards/manage', 'agent-cards/manage'],
+    ['/rest/v1/registry-center/agents/health/stream', 'agents/health/stream'],
+])('uses a center session for registry UI requests at %s', async (path, resource) => {
+    for (const base of [devUrl, previewUrl]) {
+        const headers = { cookie: 'locale=en; session_token=fixture' };
+        const response = await fetch(base + path + '?limit=2', { headers });
+        expect(await response.json()).toEqual({ path: '/rest/v1/orchestrate/registry/' + resource + '?limit=2' });
+        const direct = await fetch(base + path, { headers: { ...headers, authorization: 'Bearer direct' } });
+        expect(await direct.json()).toEqual({ path: '/rest/v1/registry-center/' + resource });
+    }
+});
+
+test('both nginx configurations route sessions without embedding registry credentials', async () => {
+    for (const file of ['default.conf.template', 'scripts/openan-portal.nginx.conf']) {
+        const config = await fs.readFile(file, 'utf8');
+        expect(config).toContain('$cookie_session_token');
+        expect(config).toContain('$http_authorization');
+        expect(config).toContain('/rest/v1/orchestrate/registry/');
+        expect(config).not.toContain('REGISTRY_ACCESS_TOKEN');
+    }
+});
+
+test('delivery and permission documentation reflects the enabled bundles', async () => {
+    const config = JSON.parse(await fs.readFile('portal/bundled-plugins.json', 'utf8'));
+    const ids = config.filter(p => p.enabled).map(p => p.id);
+    for (const file of ['README.md', 'README_zh.md']) {
+        const readme = await fs.readFile(file, 'utf8');
+        expect(readme).toContain('portal:admin');
+        expect(readme).toContain('**' + ids.length + '**');
+        for (const id of ids) expect(readme).toContain(id);
+    }
+});

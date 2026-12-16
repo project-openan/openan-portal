@@ -25,6 +25,12 @@
 #   /rest/v1/orchestrate/*                  orchestration-center plugin
 #       -> ${BACKEND_URL}/rest/v1/orchestrate/*        (direct, no rewrite)
 
+# An explicit registry credential always takes precedence over the session.
+map "$cookie_session_token:$http_authorization" $portal_registry_session {
+    default 0;
+    ~^[^:]+:$ 1;
+}
+
 server {
     # Unprivileged nginx (non-root, OpenShift-compatible) listens on 8080.
     listen 8080;
@@ -63,6 +69,10 @@ server {
 
     # API proxy to registry backend (gateway mode, prefix strip).
     location ~ ^/api/(registry-center|registry)(/|$)(.*)$ {
+        if ($portal_registry_session) {
+            rewrite ^(?:/api/(?:registry-center|registry))?/rest/v1/registry(?:-center)?/(.+)$ /rest/v1/orchestrate/registry/$1 last;
+        }
+        proxy_set_header Cookie "";
         rewrite ^/api/registry/rest/v1/registry(/|$)(.*)$ /rest/v1/registry-center/$2 break;
         rewrite ^/api/(registry-center|registry)(/|$)(.*)$ /$3 break;
         proxy_pass ${REGISTRY_URL};
@@ -115,6 +125,10 @@ server {
     }
 
     location /rest/v1/registry-center/ {
+        if ($portal_registry_session) {
+            rewrite ^(?:/api/(?:registry-center|registry))?/rest/v1/registry(?:-center)?/(.+)$ /rest/v1/orchestrate/registry/$1 last;
+        }
+        proxy_set_header Cookie "";
         proxy_pass ${REGISTRY_URL};
         proxy_http_version 1.1;
         proxy_set_header Host $host;

@@ -18,7 +18,7 @@ Run the backend-free reference with `npm ci && npm -w @openan-plugins/hello-port
 (http://127.0.0.1:3004). It is disabled in the full Portal by default; enable it
 in `plugins/plugin-overrides.json` only when needed. See its [setup guide](./plugins/hello-portal/README.md).
 
-> **Current delivery:** five independent bundles are enabled in `portal/bundled-plugins.json`; install all their artifacts before `npm run build:release`. See the [deployment guide](./scripts/README-DEPLOY-EN.md). Building only the shell does not validate a complete delivery.
+> **Current delivery:** **6** independent bundles are enabled in `portal/bundled-plugins.json`; install all their artifacts before `npm run build:release`. See the [deployment guide](./scripts/README-DEPLOY-EN.md). Building only the shell does not validate a complete delivery.
 
 ## How It Works
 
@@ -162,7 +162,7 @@ export default {
         icon: Share2,                 // lucide-react icon component
         order: 2,                    // Sort position in nav bar
         route: '/orchestration',     // Route path that activates this item
-        permissions: [],             // (future) required permissions
+        permissions: [],             // all listed session permissions are required
     }],
 
     // ── Routes ── Registered with React Router inside the Portal.
@@ -171,7 +171,7 @@ export default {
         path: '/orchestration',      // Route path
         component: () => import('./src/index.jsx'),  // Lazy import
         menuId: 'orchestration',     // Associated menu item (for active highlighting)
-        permissions: [],             // (future) required permissions
+        permissions: [],             // all listed session permissions are required
     }],
 
     // ── i18n ── Plugin-specific translations, loaded at Portal startup.
@@ -589,3 +589,11 @@ package that both plugins depend on.
 | No cross-sub-application state sharing / event bus | ✅ Plugins communicate via backend APIs |
 | No independent version management service | ✅ Explicit bundle inventory, validated release |
 | No backend API layer changes | ✅ Backend unchanged |
+
+## Plugin delivery and access control
+
+The default bundles are `registry-center`, `orchestration-center`, `observation-center`, `virtual-showroom`, `an-ontology` and `scenario-showcase`. Execution Center is a source plugin. Execution Center and Observation Center each group two menu items under their respective manifest `group`. Button and bundle counts differ.
+
+Every entry in `routes[].permissions` and `menu[].permissions` must be satisfied. Only administrators have `portal:admin`. Unknown permissions deny access. A restricted route is unmounted and direct navigation redirects to an enabled route. Backend authorization remains independent.
+
+Registry plugin requests with a `session_token` go through the center session check at `/rest/v1/orchestrate/registry/`. The center uses its existing `AGENT_REGISTRY_URL`, `REGISTRY_ACCESS_TOKEN` or client certificate. Keep credentials server-side. Management, review, logs and health monitoring require an administrator and appropriate registry service permissions. Upgrade the center before the Portal. An explicit Authorization header takes precedence and uses the direct registry path.
