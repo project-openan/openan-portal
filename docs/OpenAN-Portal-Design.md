@@ -11,8 +11,8 @@
 >
 > - `plugins/` 源码插件现为 execution-center、hello-portal、orchestration-center、skill-center；
 >   registry-center 仅以 bundle 产物存在（`portal/public/plugins/`），demo-showcase 是模板示例；
->   观测中心/虚拟展厅/AN 本体/场景演示以 bundle 或 iframe 集成。
-> - bundle 启用清单集中在 `portal/bundled-plugins.json`（6 个插件），不在 `plugins.config.js` 内维护。
+>   观测中心/虚拟展厅/AN 本体以 bundle 或 iframe 集成。
+> - bundle 启用清单集中在 `portal/bundled-plugins.json`（默认交付 5 个 bundle 插件），不在 `plugins.config.js` 内维护。
 > - `npm run dev` 仅启动 Portal（后端需自备）；`scripts/mock-backend.mjs` 可手动启动 mock（:5000 + :5001）。
 > - Module Federation 依赖已在根 package.json 安装但未接线（`portal/src/remote-loader.js` 为未引用原型），
 >   运行时加载实际走 UMD bundle-loader。
