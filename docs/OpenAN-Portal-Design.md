@@ -9,13 +9,14 @@
 > 现行契约以 [Portal-Integration-Contract.md](./Portal-Integration-Contract.md) 与
 > [OpenAN-Portal-Bundle-Loading.md](./OpenAN-Portal-Bundle-Loading.md) 为准：
 >
-> - `plugins/` 源码插件现为 execution-center、hello-portal、orchestration-center、skill-center；
+> - `plugins/` 源码插件现为 execution-center、hello-portal、orchestration-center、skill-center
+>   （其中 hello-portal 与 orchestration-center 源码插件默认禁用，后者由 bundle 取代）；
 >   registry-center 仅以 bundle 产物存在（`portal/public/plugins/`），demo-showcase 是模板示例；
 >   观测中心/虚拟展厅/AN 本体/场景演示以 bundle 或 iframe 集成。
 > - bundle 启用清单集中在 `portal/bundled-plugins.json`（6 个插件），不在 `plugins.config.js` 内维护。
 > - `npm run dev` 仅启动 Portal（后端需自备）；`scripts/mock-backend.mjs` 可手动启动 mock（:5000 + :5001）。
-> - Module Federation 依赖已在根 package.json 安装但未接线（`portal/src/remote-loader.js` 为未引用原型），
->   运行时加载实际走 UMD bundle-loader。
+> - Module Federation 依赖与插件的 federation Vite 配置仍在仓内，`portal/src/remote-loader.js`
+>   为未被 `PortalApp` 引用的原型（仅单测覆盖）；Portal 运行时插件加载实际走 UMD bundle-loader。
 > - 部署示例（node:20-slim、三服务 docker-compose、EXPOSE 80）与仓库实际实现
 >   （node:22-alpine、单服务 compose、EXPOSE 8080、OBSERVATION_* 变量）不同。
 > - §2.3/§9.3 的文件计数为当时快照，随演进已变化。
@@ -262,7 +263,7 @@ function MyPlugin() {
 | `theme` | object | `isDark`、`toggle()`、`setDark(boolean)` — 持久化到 localStorage,在 `<html>` 上应用 `dark` class |
 | `i18n` | i18next | 使用 `useTranslation('your-namespace')` 访问;Portal 在启动时加载插件 locale |
 | `navigate` | function | React Router 的 `navigate(path)` 编程式导航 |
-| `router` | object | `{ location, params, navigate }` — 当前路由信息 |
+| `router` | object | `{ location, navigate }` — 当前路由信息 |
 
 ### 3.3 插件 package.json
 

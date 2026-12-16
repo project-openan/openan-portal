@@ -8,8 +8,9 @@
 > 运行时插件加载实际由 UMD bundle 方案承担（见
 > [OpenAN-Portal-Bundle-Loading.md](./OpenAN-Portal-Bundle-Loading.md)）：远程入口即
 > `http://` 开头的 bundle entry，由 bundle-loader 注入 `<script>/<link>` 并读取
-> `window.__OPENAN_PLUGIN__<id>` 全局变量；`@module-federation/*` 依赖已在根 package.json
-> 安装但未接线（`portal/src/remote-loader.js` 为未被引用的原型）。本文保留为方案记录。
+> `window.__OPENAN_PLUGIN__<id>` 全局变量；`@module-federation/*` 依赖与插件的 federation
+> Vite 配置仍在仓内，但 `portal/src/remote-loader.js` 未被 `PortalApp` 引用（仅单测覆盖），
+> Portal 运行时加载不经过 Module Federation。本文保留为方案记录。
 
 ---
 

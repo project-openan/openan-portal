@@ -1,601 +1,337 @@
-# OpenAN Website — Unified Web Framework (Pluggable Portal)
+# OpenAN Portal
 
 [English](./README.md) | [中文](./README_zh.md)
 
 > **Issue**: [#77 — Provide a Unified Web Framework (Pluggable Portal)](https://github.com/project-openan/orchestration-center/issues/77)
+>
+> **Current release**: v1.2.0 (Winter 2026)
 
-An independent, reusable frontend framework. It provides a Portal shell
-(navigation, authentication, theme, i18n, routing) into which any web page
-can be integrated as a **plugin** — write a `plugin.manifest.js`, add one line
-to `plugins.config.js`, and the page appears in the Portal.
+OpenAN Portal is the pluggable web shell for OpenAN components. It provides
+navigation, authentication and guest mode, theme, i18n, routing, error
+isolation and API gateway clients. Component pages run as **plugins**, in one of
+two loading modes:
+
+- **Source plugins** under `plugins/<id>/` are compiled with the shell by Vite.
+- **Bundle plugins** are independently built UMD artifacts installed under
+  `portal/public/plugins/<id>/` and loaded at runtime by `portal/src/bundle-loader.js`.
 
 > **Implementing a plugin?** Start from [`plugins/hello-portal/`](./plugins/hello-portal/) —
 > the reference implementation of the plugin contract. Copy the folder as a
-> starting point: it shows how to declare menus and routes, how to read
-> framework services via `usePortalContext()`, and how to run standalone.
+> starting point: it declares menus, routes and i18n, reads framework services
+> through `usePortalContext()`, and runs standalone. See its
+> [setup guide](./plugins/hello-portal/README.md).
 
-Run the backend-free reference with `npm ci && npm -w @openan-plugins/hello-portal run dev`
-(http://127.0.0.1:3004). It is disabled in the full Portal by default; enable it
-in `plugins/plugin-overrides.json` only when needed. See its [setup guide](./plugins/hello-portal/README.md).
+## Quick start
 
-After `npm ci`, run `npm -w @openan-plugins/execution-center run dev` and open http://127.0.0.1:5102. The standalone view uses MockPortal and the browser language (English or Chinese). Execution data requires a same-origin backend or API fixtures. Run `npm -w @openan-plugins/execution-center run build` for a standalone build.
+Prerequisites: Node.js 20.19 or newer (CI uses Node 22) and npm. Python 3.9+ is
+needed only by the standalone deployment verification scripts.
 
-> **Current delivery:** **6** independent bundles are enabled in `portal/bundled-plugins.json`; install all their artifacts before `npm run build:release`. See the [deployment guide](./scripts/README-DEPLOY-EN.md). Building only the shell does not validate a complete delivery.
+```bash
+npm ci
 
-## How It Works
+# Main Portal on http://127.0.0.1:3003 (backend services are separate; see below)
+npm run dev
 
-```
-┌──────────────────────────────────────────────────────────┐
-│                     @openan/portal                        │
-│                                                          │
-│  ┌────────────────────────────────────────────────────┐  │
-│ │  Portal Shell (PortalApp)                           │  │
-│ │                                                     │  │
-│ │  ┌──────────┐  ┌──────────┐  ┌──────────────────┐ │  │
-│ │  │ Auth     │  │ Theme    │  │ i18n Base         │ │  │
-│ │  │ Login    │  │ Dark/Light│  │ + Plugin Loader   │  │
-│ │  │ Logout   │  │          │  │                   │  │
-│ │  └──────────┘  └──────────┘  └──────────────────┘ │  │
-│ │                                                     │  │
-│ │  ┌────────────────────────────────────────────────┐ │  │
-│ │  │ Dynamic Header (renders nav from plugin menus) │ │  │
-│ │  └────────────────────────────────────────────────┘ │  │
-│ │                                                     │  │
-│ │  ┌─────────────────┐ ┌─────────────────┐            │  │
-│ │  │ Plugin A (Route) │ │ Plugin B (Route)│ ...        │  │
-│ │  │ <Suspense+Error>│ │ <Suspense+Error>│            │  │
-│ │  └─────────────────┘ └─────────────────┘            │  │
-│ │          ↑               ↑                            │  │
-│ │          └───────────────┴── usePortalContext()      │  │
-│ │             (api, auth, theme, i18n, navigate)        │  │
-│ └─────────────────────────────────────────────────────┘  │
-│                         ↑                                │
-│                @openan/portal-sdk                         │
-│         (Plugin spec, PortalContext, contracts)           │
-└──────────────────────────────────────────────────────────┘
-                          ↑
-              Consumer repo plugins.config.js
-         (declares which plugins to load)
+# Backend-free SDK reference on http://127.0.0.1:3004
+npm -w @openan-plugins/hello-portal run dev
+
+# Execution Center standalone on http://127.0.0.1:5102 (MockPortal, browser language)
+npm -w @openan-plugins/execution-center run dev
 ```
 
-**Core idea**: The framework is a shell with no business logic. Consumer repos
-install it, write their web pages as plugins (each with a manifest declaring
-its menu button, route, and i18n), and register them via `plugins.config.js`.
-The Portal auto-generates navigation, handles auth/theme/i18n, and renders
-plugin routes with lazy loading and error boundaries.
+The full Portal proxies `/api/orchestrate` to the orchestration center (`:5001`),
+`/api/registry-center` (legacy `/api/registry`) to the registry center (`:5000`),
+and read-only `/api/observe` to the observation center (`:5002`). Override the
+upstreams with `BACKEND_URL`, `REGISTRY_URL` and `OBSERVATION_URL`. Without the
+backends the shell still opens; plugin panels show empty or error states.
 
-## Published Packages
+> **Current delivery:** **6** independent bundles are enabled in
+> `portal/bundled-plugins.json`: `registry-center`, `orchestration-center`,
+> `observation-center`, `virtual-showroom`, `an-ontology` and `scenario-showcase`.
+> Execution Center (`execution-center`) and Skill Center (`skill-center`, demo
+> data) are source plugins compiled into the shell. Install all enabled bundle
+> artifacts before `npm run build:release`; building only the shell does not
+> validate a complete delivery. See the [deployment guide](./scripts/README-DEPLOY-EN.md).
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Documentation index](./docs/README.md) | Current guides and archived designs |
+| [Portal integration contract](./docs/Portal-Integration-Contract.md) | Plugin loading, gateways, auth scopes, permissions, delivery verification |
+| [Component parity and native page contract](./docs/Component-Parity.md) | How component pages map into the Portal and how they are accepted |
+| [Bundle loading](./docs/OpenAN-Portal-Bundle-Loading.md) | UMD artifact format, local/remote loading, registration, validation |
+| [Deployment](./docs/OpenAN-Portal-Deployment.md) · [deploy package](./scripts/README-DEPLOY-EN.md) | Build, install, nginx/container deployment, verification, rollback |
+| [Component adapter setup](./integrations/README.md) | Observation Center and AN Ontology iframe adapters |
+
+The documents in `docs/` with a 2026-08 date (`OpenAN-Portal-Design.md`,
+`OpenAN-Portal-Remote-Loading.md`, `OpenAN-Portal-PPT.md`,
+`OpenAN-Portal-Share*.md`) are historical design and presentation material.
+Their banners point to the current contracts.
+
+## How it works
+
+```text
+plugins/*/plugin.manifest.js ─────┐
+                                  ├─> portal/src/plugins.config.js ─> PortalApp
+portal/bundled-plugins.json ──────┘          │
+                                             ├─ source plugins: compiled by Vite (lazy routes)
+                                             └─ bundle plugins: UMD files injected by bundle-loader
+```
+
+**Core idea**: the shell contains no business logic. Each plugin declares its
+identity, menus, routes, permissions and i18n through a manifest. The Portal
+generates navigation from plugin menus, mounts routes lazily behind an error
+boundary, isolates plugin failures, and injects framework services through
+`usePortalContext()`. Plugins communicate through backend APIs rather than a
+frontend event bus.
+
+## Workspace packages
+
+The root workspace is private. The packages below are private npm workspaces and
+are **not published to npm**; integration happens inside this repository through
+source plugins or installed bundle artifacts.
 
 | Package | Exports | Purpose |
-|---------|---------|---------|
-| `@openan/portal` | `PortalApp`, `style.css` | The reusable Portal shell — accepts `pluginsConfig` prop, internally handles BrowserRouter, Auth, Theme, i18n, dynamic Header, routing, error boundaries |
-| `@openan/portal-sdk` | `PortalContext`, `usePortalContext`, `PortalProvider`, `validateManifest`, `validateManifestMetadata`, `loadEnabledPlugins`, `withPluginDeadline` (`MockPortal` via the `@openan/portal-sdk/standalone` subpath) | Plugin spec & shared contracts — plugins use `usePortalContext()` to access framework services |
+|---|---|---|
+| `@openan/portal` | `PortalApp`, `style.css` | Portal shell: `BrowserRouter`, auth/guest state, theme, i18n, Header, routing, error boundaries and plugin manager |
+| `@openan/portal-sdk` | `PortalContext`, `usePortalContext`, `PortalProvider`, `validateManifest`, `validateManifestMetadata`, `loadEnabledPlugins`, `withPluginDeadline`; `MockPortal` via `@openan/portal-sdk/standalone` | Plugin contract and shared framework services |
+| `@openan/shared-workflow` | `UnifiedWorkflow`, `transformWorkflowToReactFlow` | Shared workflow canvas used by the orchestration and execution plugins |
 
-**Peer dependencies** (consumer must install):
-`react`, `react-dom`, `react-router-dom`, `react-i18next`, `i18next`,
-`i18next-browser-languagedetector`
+`@openan/portal` peer dependencies: `react`, `react-dom`, `react-router-dom`,
+`react-i18next`, `i18next`, `i18next-browser-languagedetector` (React 18).
 
-## Repository Structure
+## Repository structure
 
-```
-openan-website/                             ← Portal shell, SDK and integration adapters
-├── package.json                            ← npm workspaces root
-├── eslint.config.js
-├── scripts/
-│   └── dev-all.js                          ← Dev startup (Portal only; backends prepared separately)
-│
+```text
+openan-portal/
+├── package.json / package-lock.json        ← npm workspaces root (openan-website)
+├── eslint.config.js / vitest.config.js
+├── Dockerfile / docker-compose.yml         ← container image and local verification
+├── default.conf.template / 15-openan-backends.envsh  ← container nginx template and backend URLs
+├── docs/                                   ← current contracts and historical designs
+├── integrations/                           ← observation-center and an-ontology adapters
 ├── packages/
-│   └── portal-sdk/                         ← @openan/portal-sdk
-│       ├── package.json
-│       └── src/
-│           ├── index.js                    ← Re-exports public API
-│           ├── plugin-manifest.js          ← PluginManifest interface + validator
-│           ├── plugin-context.jsx          ← PortalContext (React Context) + usePortalContext()
-│           ├── plugin-context.js           ← .js shim re-export (no JSX)
-│           ├── config-loader.js            ← loadEnabledPlugins() — async, tree-shakes disabled
-│           └── standalone.jsx              ← MockPortal for standalone plugin dev
-│
-├── plugins/                                ← Plugin directory (auto-discovered)
-│   ├── plugin-overrides.json               ← Per-delivery enable/disable
-│   ├── hello-portal/                       ← REFERENCE PLUGIN — copy as a starting point
-│   │   ├── plugin.manifest.js              ← Plugin definition (menu/routes/i18n/standalone)
-│   │   └── src/                            ← View component + standalone entry
-│   ├── orchestration-center/               ← Orchestration Center plugin
-│   ├── execution-center/                   ← Execution Center plugin
-│   └── skill-center/                      ← Skill Center source plugin
-├── integrations/                         ← Observation/ontology UMD adapters
-│
-├── portal/                                 ← @openan/portal
-│   ├── package.json                        ← exports: PortalApp + style.css
-│   ├── index.html                          ← Dev entry HTML
-│   ├── vite.config.js                      ← Dev server + backend proxy
-│   ├── tailwind.config.js                  ← Content paths include plugin sources
-│   ├── postcss.config.js
-│   ├── eslint.config.js
-│   └── src/
-│       ├── index.js                        ← Library entry: export { PortalApp }
-│       ├── PortalApp.jsx                   ← Reusable shell (accepts pluginsConfig prop)
-│       ├── App.jsx                          ← Repository plugin configuration wrapper
-│       ├── main.jsx                         ← Dev entry point
-│       ├── plugins.config.js               ← Discovered source plugins + bundled-plugins.json
-│       ├── auth/
-│       │   ├── AuthContext.jsx             ← Auth state: check/login/logout
-│       │   └── Login.jsx                   ← Login screen
-│       ├── theme/
-│       │   └── ThemeContext.jsx            ← Dark/light, localStorage persistence
-│       ├── i18n/
-│       │   ├── index.js                    ← i18n init + loadPluginI18n()
-│       │   ├── base-en.json               ← Portal base translations
-│       │   └── base-zh.json
-│       ├── service/
-│       │   └── api.js                      ← Shared axios (gateway mode, httpOnly cookie)
-│       ├── plugin/
-│       │   └── registry.jsx               ← PluginRegistry context
-│       └── components/
-│           ├── header/index.jsx            ← Dynamic nav from plugin manifests
-│           ├── error_boundary/index.jsx    ← Plugin route error isolation
-│           └── loading.jsx
-│
-└── portal/bundled-plugins.json             ← Single enabled-bundle delivery registry
+│   ├── portal-sdk/                         ← @openan/portal-sdk
+│   └── shared-workflow/                    ← @openan/shared-workflow
+├── plugins/
+│   ├── plugin-overrides.json               ← source-plugin enable/disable
+│   ├── hello-portal/                       ← reference source plugin (disabled by default)
+│   ├── execution-center/                   ← Execution Center source plugin
+│   ├── skill-center/                       ← Skill Center source plugin (demo data)
+│   └── orchestration-center/               ← Orchestration Center source plugin (disabled; bundle is used)
+├── portal/
+│   ├── bundled-plugins.json                ← single bundle delivery registry
+│   ├── public/plugins/<id>/                ← tracked bundle artifacts (six by default)
+│   ├── vite.config.js                      ← dev server, proxy table, source-plugin discovery
+│   └── src/                                ← PortalApp, auth, theme, i18n, service, bundle-loader, components
+├── scripts/                                ← artifact validation, deployment, release checks, dev helpers
+└── tests/                                  ← Vitest and browser regression tests
 ```
 
-## Plugin Spec
+`.github/workflows/ci.yml` runs lint, tests with a 95% line-coverage threshold,
+adapter builds, the shell build and Linux browser regressions.
+`.github/workflows/plugin-sync.yml` syncs bundle releases into
+`portal/public/plugins/<id>/` and `portal/bundled-plugins.json`.
 
-A plugin is any npm package that exports a manifest from
-`plugin.manifest.js`. The manifest declares the plugin's identity, menu
-items, routes, and i18n resources.
+## Plugin delivery
 
-### Manifest Fields
+| Mode | Location | Registration / switch | Built by | Notes |
+|---|---|---|---|---|
+| Source plugin | `plugins/<id>/plugin.manifest.js` | `plugins/plugin-overrides.json` (`enabled: false` removes the import) | Vite, with the shell | Compiled into `assets/`; supports `i18n` loader functions, icons and standalone entries |
+| Local bundle | `portal/public/plugins/<id>/` | `portal/bundled-plugins.json` with `entry: "/plugins/<id>"` | Component repository (`npm run build:plugin`), installed with `npm run plugins:install` | Tracked delivery artifact; validated by `npm run plugins:validate` / `build:release` |
+| Remote bundle | URL on the plugin's own server | `portal/bundled-plugins.json` with an `http(s)://` entry | Plugin server | Loaded at runtime with CORS; local release validation rejects remote entries and does not certify them |
+
+Current state: the six bundles above are enabled; `execution-center` and
+`skill-center` are enabled source plugins; `orchestration-center` exists in
+`plugins/` but is disabled because its bundle supersedes it; `hello-portal` is a
+disabled example.
+
+Bundle artifacts are intentionally tracked: `.gitignore` excludes `dist/`,
+`integrations/dist-plugin/` and `portal/public/` except `portal/public/plugins/`.
+`npm run build:release` validates every enabled bundle, writes
+`portal/public/plugins.release.json` and `portal/public/plugins.enabled`, and then
+builds `portal/dist/`. Do not edit minified files under `portal/public/plugins/`
+by hand; rebuild the component artifact and reinstall it.
+
+### Permissions and access control
+
+- Every entry in `routes[].permissions` and `menu[].permissions` must be
+  satisfied. Only administrators hold `portal:admin`; unknown permissions deny
+  access. Restricted routes are not mounted, and direct navigation redirects to an
+  enabled route. Backend authorization remains independent.
+- A plugin can declare `backend.gateway` and `backend.authScope`. `authScope`
+  defaults to `component`, so a 401/403 from that gateway stays inside the
+  component. `host` is only for plugins that share the Portal session (for
+  example, the Execution Center); it enables the global login-expired and forced
+  password-change gates.
+- Registry plugin requests carrying a `session_token` cookie and no explicit
+  `Authorization` header are routed through the orchestration center's
+  `/rest/v1/orchestrate/registry/` session check. Explicit credentials keep the
+  direct registry path. Keep registry credentials server-side. Upgrade the
+  orchestration center before the Portal.
+- Per-user plugin visibility preferences are stored through the orchestration
+  center for authenticated users, with a local fallback for guest sessions.
+
+## Plugin manifest
+
+A plugin exports a default manifest object. The implementation in
+`plugins/execution-center/plugin.manifest.js` is a current example (abridged):
 
 ```js
-import { Share2 } from 'lucide-react';
+import { PlayCircle } from 'lucide-react';
 
 export default {
-    // ── Identity ──
-    id: 'orchestration-center',      // Unique plugin id
-    name: 'Orchestration Center',     // Display name
-    version: '1.0.0',                 // Semantic version
-
-    // ── Menu ── Items appear in the Portal's navigation bar.
-    //            Multiple items allowed (e.g. sub-menus).
+    id: 'execution-center',
+    name: 'Execution Center',
+    version: '0.2.4',
+    backend: { gateway: '/api/orchestrate', authScope: 'host' },
     menu: [{
-        id: 'orchestration',          // Unique menu item id
-        labelKey: 'orchestration-center:nav.orchestration', // i18n key
-        icon: Share2,                 // lucide-react icon component
-        order: 2,                    // Sort position in nav bar
-        route: '/orchestration',     // Route path that activates this item
-        permissions: [],             // all listed session permissions are required
+        id: 'execution',
+        labelKey: 'execution-center:execution.title',
+        label: 'Workflow Execution',
+        icon: PlayCircle,
+        order: 3,
+        route: '/execution',
+        group: 'Execution Center',
     }],
-
-    // ── Routes ── Registered with React Router inside the Portal.
-    //              Components are lazy-loaded (separate chunks).
     routes: [{
-        path: '/orchestration',      // Route path
-        component: () => import('./src/index.jsx'),  // Lazy import
-        menuId: 'orchestration',     // Associated menu item (for active highlighting)
-        permissions: [],             // all listed session permissions are required
+        path: '/execution',
+        component: () => import('./src/index.jsx'),
+        menuId: 'execution',
     }],
-
-    // ── i18n ── Plugin-specific translations, loaded at Portal startup.
-    //            Uses a dedicated namespace to avoid key collisions.
     i18n: {
-        namespace: 'orchestration-center',
+        namespace: 'execution-center',
         resources: {
             en: () => import('./src/locales/en.json'),
             zh: () => import('./src/locales/zh.json'),
         },
     },
-
-    // Declarative routes/menus only. Use React useEffect + cleanup for
-    // resources; manifest lifecycle hooks/imperative registration are unsupported.
-
-    // ── Standalone mode (optional) ──
-    standalone: {
-        enabled: true,
-        entry: './src/standalone.jsx',
-    },
 };
 ```
 
-### PortalContext — Shared Services
+Manifest rules enforced by
+[`packages/portal-sdk/src/plugin-manifest.js`](./packages/portal-sdk/src/plugin-manifest.js):
 
-Plugins access framework-provided services via `usePortalContext()`:
+- `id`, `name` and `version` are required strings. `routes` is required and each
+  path must be absolute and unique.
+- `menu[]` entries require `id`, `labelKey` and an absolute `route`; `icon`,
+  `order`, `label`, `group` and `permissions` are optional. JSON bundle manifests
+  cannot carry icon components, so the bundle loader falls back to `label` or the
+  plugin name and registers menu labels in the Portal base translations.
+- `routes[]` accepts `menuId`, `permissions`, `componentExport` (named UMD export;
+  defaults to `default`) and `keepMounted` (retain a stateful native editor while
+  switching routes; session-only, not data persistence).
+- `backend.gateway` must be a same-origin path or an absolute URL;
+  `backend.authScope` is `component` (default) or `host`.
+- `i18n` is for source plugins; `resources` values must be loader functions.
+  Bundle manifests are JSON and must not contain locale loaders.
+- Lifecycle hooks (`onInit`, `onActivate`, `onDeactivate`) and imperative
+  registration are rejected. Use React `useEffect` and cleanup instead.
+- `requiredRoutes` is a **config** field on a `portal/bundled-plugins.json` entry,
+  not a manifest field. Runtime loading and release validation reject a bundle
+  whose manifest does not provide every configured route.
 
-```jsx
-import { usePortalContext } from '@openan/portal-sdk';
-import { useTranslation } from 'react-i18next';
+## PortalContext — shared services
 
-function MyPlugin() {
-    const { api, auth, theme, i18n, navigate } = usePortalContext();
-    const { t } = useTranslation('my-plugin-namespace');
-
-    // api      — Shared axios instance (gateway mode, httpOnly cookie auto-attached)
-    // auth     — { user, role, isAuthenticated, login, logout }
-    // theme    — { isDark, toggle, setDark }
-    // i18n     — react-i18next instance
-    // navigate — React Router navigate function
-
-    const handleClick = () => {
-        api.get('/rest/v1/orchestrate/workflows')
-           .then(data => console.log(data));
-    };
-
-    return (
-        <button onClick={handleClick} className={theme.isDark ? 'dark' : ''}>
-            {t('title')} — {auth.user}
-        </button>
-    );
-}
-```
+Plugins read framework services through `usePortalContext()`:
 
 | Service | Type | What it provides |
-|---------|------|-------------------|
-| `api` | axios instance | Configured with gateway base URL (`/api/orchestrate`), 120s timeout, `withCredentials: true`, response interceptor auto-unwraps `.data`, 401 → `auth-expired` event |
-| `auth` | object | `user` (current username), `role`, `isAuthenticated` (boolean), `login(username, password)`, `logout()`, `checkAuth()` |
-| `theme` | object | `isDark` (boolean), `toggle()`, `setDark(boolean)` — persisted to localStorage, applies `dark` class on `<html>` |
-| `i18n` | i18next instance | Use `useTranslation('your-namespace')` in components; Portal loads plugin locales at startup |
-| `navigate` | function | React Router's `navigate(path)` for programmatic navigation |
-| `router` | object | `{ location, params, navigate }` — current location + navigate function |
+|---|---|---|
+| `api` | axios instance | `withCredentials: true`, 120s timeout, response interceptor unwrapping `.data`. A plugin with `backend.gateway` receives a dedicated instance scoped to that gateway; otherwise the shared default client (orchestration gateway defaults) is injected. Only `host` auth scope dispatches `auth-expired` / forced password-change events on 401/403. |
+| `auth` | object | `user`, `role`, `isAuthenticated`, `isGuest`, `login(username, password)`, `logout()`, `check()`. The backend `/auth/check` response also controls guest browsing, self-registration and forced password change. Administrators manage users at `/users`. |
+| `theme` | object | `isDark`, `toggle()`, `setDark(boolean)`; persisted to `localStorage` and applied as the `dark` class on `<html>`. |
+| `i18n` | i18next instance | Use `useTranslation('your-namespace')`. The Portal loads source-plugin locales at startup; bundle menus use the label fallback described above. |
+| `navigate` | function | React Router `navigate(path)`. |
+| `router` | object | `{ location, navigate }`. |
 
-## Consumer Repo Integration
+## Integrating a component
 
-### Overview
+**As a source plugin**: copy [`plugins/hello-portal/`](./plugins/hello-portal/) to
+`plugins/<id>/`, update the package name, manifest `id`, menu ids and routes, then
+enable the entry in `plugins/plugin-overrides.json`. Vite discovers
+`plugins/<id>/plugin.manifest.js` automatically. Optional standalone development
+uses `MockPortal` from `@openan/portal-sdk/standalone`; no second provider is
+created inside the full Portal.
 
-A consumer repo (e.g. `orchestration-center`) needs:
-1. A Vite + React + Tailwind project (one-time setup)
-2. The `@openan/portal` and `@openan/portal-sdk` packages installed
-3. A thin `main.jsx` (4 lines) that renders `PortalApp`
-4. A `plugins.config.js` declaring which plugins are enabled
-5. Plugin packages (the actual business sub-applications)
-
-After the one-time setup, adding/removing/disabling plugins is just
-editing `plugins.config.js` — no framework code changes needed.
-
-### Step 1: Install
+**As a bundle plugin**: build the artifact in its component repository (for
+example `npm run build:plugin` in `registry-center`, `orchestration-center`,
+`openan-demo` or `openan-demo/scenario-showcase-framework`), then install and
+validate it from this repository:
 
 ```bash
-# Published packages (future):
-npm install @openan/portal @openan/portal-sdk
-npm install react react-dom react-router-dom react-i18next i18next i18next-browser-languagedetector
-
-# Development (local link):
-cd openan-website/portal && npm link
-cd openan-website/packages/portal-sdk && npm link
-cd your-consumer-repo
-npm link @openan/portal @openan/portal-sdk
+npm run plugins:install -- registry-center=../registry-center/registry-center-web/dist-plugin
+npm run plugins:install -- orchestration-center=../orchestration-center/workflow-designer/dist-plugin
+npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
+npm run integrations:build
+# Configure integrations/dist-plugin/an-ontology/config.json before installing the adapters.
+npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+npm run plugins:validate
 ```
 
-### Step 2: Consumer repo structure
+`plugins:install` validates the manifest, required files, UMD global and asset
+types, rejects hidden files, private keys and symlinks, and copies the whole
+publication directory (including `cards.json`, images and `config.json`). Add a
+new bundle to `portal/bundled-plugins.json`; update an existing one by replacing
+its artifact directory. The `plugin-sync` workflow automates artifact sync PRs.
 
-```
-your-repo/
-├── openan-app/                         ← Thin app (replaces old workflow-designer)
-│   ├── package.json                    ← Depends on @openan/portal
-│   ├── vite.config.js                 ← React plugin + backend proxy
-│   ├── index.html
-│   ├── tailwind.config.js             ← Content paths include Portal + plugin sources
-│   ├── postcss.config.js
-│   └── src/
-│       ├── main.jsx                    ← 4 lines: import PortalApp + render
-│       └── plugins.config.js          ← Declare which plugins are enabled
-│
-├── plugins/                            ← Your business sub-applications
-│   ├── registry-center/
-│   │   ├── package.json
-│   │   ├── plugin.manifest.js          ← Declare menu, routes, i18n
-│   │   └── src/
-│   │       ├── index.jsx               ← Plugin component
-│   │       └── locales/
-│   │           ├── en.json
-│   │           └── zh.json
-│   ├── orchestration-center/
-│   │   └── ...
-│   └── ...
-│
-└── (backend code, unchanged)
-```
+For remote loading, set the bundle's `entry` in `portal/bundled-plugins.json` to
+an `http(s)://` URL served with CORS. Remote entries are not accepted by
+`npm run plugins:validate` / `build:release`; verify them separately before
+deployment. See [Bundle loading](./docs/OpenAN-Portal-Bundle-Loading.md) and
+[Component parity](./docs/Component-Parity.md).
 
-### Step 3: Consumer `main.jsx`
-
-```jsx
-import { createRoot } from 'react-dom/client';
-import { PortalApp } from '@openan/portal';
-import '@openan/portal/style.css';
-import pluginsConfig from './plugins.config.js';
-
-createRoot(document.getElementById('root')).render(
-    <PortalApp pluginsConfig={pluginsConfig} />
-);
-```
-
-`PortalApp` internally includes:
-- `<BrowserRouter>` (React Router)
-- `<ThemeProvider>` (dark/light, localStorage)
-- `<AuthProvider>` (login/logout/auth-check via backend cookie)
-- Plugin loader + dynamic Header, route rendering with
-  `<Suspense>` + `<ErrorBoundary>`
-- i18n initialization (base translations + plugin namespace loading)
-
-### Step 4: Consumer `plugins.config.js`
-
-```js
-export default {
-    plugins: [
-        {
-            id: 'registry-center',
-            enabled: true,
-            manifest: () => import('./plugins/registry-center/plugin.manifest.js'),
-        },
-        {
-            id: 'orchestration-center',
-            enabled: true,
-            manifest: () => import('./plugins/orchestration-center/plugin.manifest.js'),
-        },
-        {
-            id: 'skill-center',
-            enabled: false,  // Disabled — tree-shaken, never imported
-            manifest: () => import('./plugins/skill-center/plugin.manifest.js'),
-        },
-    ],
-};
-```
-
-Disabled plugins are never imported (Vite tree-shakes them in production
-builds). This enables on-demand composition for different delivery scenarios.
-
-### Step 5: Consumer `vite.config.js`
-
-```js
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-
-export default defineConfig({
-    server: {
-        port: 3003,
-        // Gateway proxy — strips /api/orchestrate prefix and forwards to backend.
-        // The Portal's API client uses gateway mode by default.
-        proxy: {
-            '/api/orchestrate': {
-                target: 'http://127.0.0.1:5001',
-                changeOrigin: true,
-                secure: false,
-                rewrite: (p) => p.replace(/^\/api\/orchestrate/, ''),
-            },
-        },
-    },
-    plugins: [react()],
-});
-```
-
-### Step 6: Consumer `tailwind.config.js`
-
-```js
-export default {
-    darkMode: 'class',
-    content: [
-        './index.html',
-        './src/**/*.{js,jsx}',
-        './plugins/*/src/**/*.{js,jsx}',
-        // ── Critical: include Portal source so Tailwind generates
-        //    classes used by Portal components (Header, Login, etc.) ──
-        './node_modules/@openan/portal/src/**/*.{js,jsx}',
-    ],
-    theme: { extend: {} },
-    plugins: [],
-};
-```
-
-## What PortalApp Handles (vs. What Plugins Handle)
-
-| Concern | Handled by | How |
-|---------|-----------|-----|
-| Routing (URL → plugin view) | PortalApp | React Router, lazy-loaded `<Route>` |
-| Navigation bar (menu buttons) | PortalApp | Auto-generated from plugin manifests (`menu[]`) |
-| Authentication (login/logout) | PortalApp | `AuthContext` → backend `/auth/*` endpoints, httpOnly cookie |
-| Theme (dark/light) | PortalApp | `ThemeContext`, `localStorage`, `dark` class on `<html>` |
-| i18n base (nav, login, common) | PortalApp | Base translations in `portal/src/i18n/` |
-| Plugin i18n loading | PortalApp | `loadPluginI18n()` at startup, per-plugin namespace |
-| API client (gateway, cookie) | PortalApp | Shared axios instance via `usePortalContext().api` |
-| Error isolation | PortalApp | `<ErrorBoundary>` per plugin route |
-| Lazy loading | PortalApp | `React.lazy()` per route, `<Suspense>` fallback |
-| **Plugin business logic** | **Plugin** | Component internals (state, effects, data processing) |
-| **Plugin-specific API calls** | **Plugin** | Uses `usePortalContext().api` with own endpoints |
-| **Plugin-specific i18n** | **Plugin** | Own locale files, own namespace |
-| **Plugin UI/components** | **Plugin** | Own JSX, Tailwind classes, sub-components |
-
-## Enable / Disable / Add / Remove Plugins
-
-All controlled by `plugins.config.js` — no code changes to PortalApp:
-
-```js
-// Add a new plugin — add one entry:
-{
-    id: 'analytics-dashboard',
-    enabled: true,
-    manifest: () => import('./plugins/analytics-dashboard/plugin.manifest.js'),
-}
-
-// Remove for a specific delivery — set enabled: false:
-{
-    id: 'skill-center',
-    enabled: false,
-    manifest: () => import('./plugins/skill-center/plugin.manifest.js'),
-}
-```
-
-The Portal's navigation bar updates automatically — menu buttons are
-generated from the enabled plugins' manifests.
-
-## Standalone Plugin Mode
-
-Each plugin can run in isolation for development, without the full Portal
-shell. Uses `MockPortal` from `@openan/portal-sdk/standalone`:
-
-```jsx
-// plugins/my-plugin/src/standalone.jsx
-import { createRoot } from 'react-dom/client';
-import { MockPortal } from '@openan/portal-sdk/standalone';
-import MyPlugin from './index.jsx';
-
-createRoot(document.getElementById('root')).render(
-    <MockPortal>
-        <MyPlugin />
-    </MockPortal>
-);
-```
-
-`MockPortal` provides a minimal `PortalContext` with mock values (admin
-user, dark theme, etc.) so the plugin can render and be developed
-independently.
-
-## Framework Development
+## Development and verification
 
 ```bash
-# Install all workspace packages
-npm install
-
-# Backend-free SDK example on :3004 (no bundles or login needed)
-npm -w @openan-plugins/hello-portal run dev
-
-# Full Portal on :3003 (requires external backends/artifact setup)
-npm run dev
-
-# Build the shell only; complete delivery uses build:release
-npm run build
-
-# Lint
-npm run lint
+npm ci
+npm run lint                 # ESLint
+npm test                     # Vitest + v8 coverage; 95% line threshold
+npm run integrations:build   # build observation/ontology adapters to integrations/dist-plugin
+npm run plugins:validate     # validate enabled bundles; writes plugins.release.json / plugins.enabled
+npm run build                # build shell + source plugins into portal/dist (no bundle validation)
+npm run build:release        # plugins:validate, then build; required for release and Docker
+npm run test:browser         # Playwright regressions; run `npx playwright install chromium` first
+npm run check:deps           # enforce axios/js-yaml/follow-redirects floors
 ```
 
-The Portal dev server runs at http://localhost:3003 and proxies
-`/api/orchestrate/` to the backend at http://127.0.0.1:5001.
+`npm run build` is suitable for local shell development. Release and container
+builds must use `npm run build:release`.
 
-### Verification Results
+## Design decisions
 
-```
-npm install    ✓  400+ packages
-npm run build  ✓  1838 modules transformed, ~1s
-npm run lint   ✓  0 errors
-npm run dev    ✓  Vite ready at http://localhost:3003 in ~280ms
-```
+1. **Source plugins and independently built UMD bundles.** The repository mixes
+   both modes: source plugins are compiled with the shell, while component-owned
+   bundles are built and versioned in their own repositories and installed into
+   `portal/public/plugins/`. `portal/bundled-plugins.json` is the single bundle
+   registry; runtime loading uses the UMD `bundle-loader`. A Module Federation
+   prototype (`portal/src/remote-loader.js`) and the federation Vite plugin exist
+   in the tree, but `PortalApp` does not use `remote-loader.js` for plugin loading.
+2. **Route-driven navigation.** Navigation is generated from manifest `menu[]`
+   and mapped to React Router routes, so URLs are shareable and bookmarkable.
+3. **Backend isolation.** Plugins do not share frontend state or an event bus.
+   Cross-plugin communication uses backend APIs and per-plugin gateways.
+4. **JSX in `.jsx`, plain JS in `.js`.** The Portal follows the existing project
+   convention; `portal-sdk` keeps a `.js` shim that re-exports its JSX context.
+5. **Peer dependencies for the shell packages.** React and related libraries are
+   peers of `@openan/portal`, so the consumer provides a single React instance.
+6. **Explicit release inventory.** Enabled bundles are validated and hashed into
+   the release inventory; missing or malformed artifacts fail the build instead of
+   being silently skipped.
 
-Build output shows the plugin architecture working:
-- `plugin.manifest-*.js` — Plugin manifest as separate chunk (dynamically loaded)
-- `src-*.js` — Plugin component as lazy chunk
-- `en-*.js`, `zh-*.js` — Plugin i18n locales as on-demand chunks
-- `index-*.js` — Main Portal bundle
+## History
 
-## Design Decisions
+The project started as Issue #77, a migration from the monolithic
+`workflow-designer/` frontend to a reusable Portal shell with composable plugins.
+The migration extracted the shared workflow canvas into
+`@openan/shared-workflow` and replaced the original consumer-repository model
+with this repository's mixed source/bundle delivery. The original design and
+presentations are preserved with historical status banners in
+[`docs/OpenAN-Portal-Design.md`](./docs/OpenAN-Portal-Design.md),
+[`docs/OpenAN-Portal-Remote-Loading.md`](./docs/OpenAN-Portal-Remote-Loading.md),
+[`docs/OpenAN-Portal-PPT.md`](./docs/OpenAN-Portal-PPT.md) and
+[`docs/OpenAN-Portal-Share.md`](./docs/OpenAN-Portal-Share.md).
 
-### 1. Source workspaces and independently built UMD bundles
+## License
 
-Source discovery uses `plugins/plugin-overrides.json`; disabled source imports
-are omitted. Independent bundles use `portal/bundled-plugins.json` and share the
-host React/SDK. They are built independently and assembled as a validated release,
-without adding a separate runtime version-management or Module Federation service.
-
-### 2. Route-driven navigation over state-driven tab switching
-
-Before: `activeTab` state in `App.jsx`, URL always `/`.
-After: React Router routes (`/registry`, `/orchestration`, etc.) — URLs are
-shareable and bookmarkable.
-
-### 3. Plugin isolation via backend APIs
-
-Plugins do not share frontend state or an event bus (per issue #77 No-Goals).
-Cross-plugin communication happens through backend APIs.
-
-### 4. JSX in `.jsx`, plain JS in `.js`
-
-Follows the existing project convention (`AGENTS.md`: "Frontend is JS/JSX,
-not TypeScript"). Files containing JSX use `.jsx` extension; the portal-sdk's
-`plugin-context.js` is a `.js` shim that re-exports from `.jsx`.
-
-### 5. Peer dependencies for publishable packages
-
-`react`, `react-dom`, `react-router-dom`, `react-i18next`, `i18next` are
-declared as `peerDependencies` in `@openan/portal` — the consumer provides
-a single React instance, preventing hooks breakage from duplicate React.
-
-## Migration Impact (P3: Existing Business Modules → Plugins)
-
-When migrating existing modules from the monolithic `workflow-designer/` to
-plugins, the impact is:
-
-### Zero Impact (unchanged)
-
-- **Backend API** — all endpoints, auth, SSE unchanged
-- **Business logic** — component internals (state, effects, data processing)
-- **UI/UX** — same Tailwind classes, same layout, same interaction
-- **React Flow** — workflow designer DAG canvas unchanged
-- **SSE streaming** — execution center EventSource unchanged
-
-### Minimal Change (code organization, not functionality)
-
-| Change | Before | After | Effort |
-|--------|--------|-------|--------|
-| Component prop source | `isDark`, `t` from props | `usePortalContext()` + `useTranslation('namespace')` | 2-3 lines per root component |
-| Sub-component prop drilling | Parent passes `isDark` to children | **Unchanged** — parent gets it from context, passes as before | Zero |
-| API import path | `import { fn } from '@/service/api.js'` | `import { fn } from './service/api.js'` (plugin-local) | Import path only |
-| API function signatures | `getWorkflows()` | `getWorkflows()` (identical) | Zero |
-| i18n keys | `t('registry.title')` (global) | `t('title')` (namespaced) | Remove prefix |
-| File location | `components/registry_center/` | `plugins/registry-center/src/` | Move files |
-| Navigation | State-driven tab (`activeTab`) | URL route (`/registry`) | Improved — shareable URLs |
-| Build | Single project | Monorepo workspace | Dockerfile path changes |
-
-### Cross-Module Dependencies
-
-The execution center currently imports from the orchestration center:
-```jsx
-import { transformWorkflowToReactFlow } from '@/components/orchestration_center/workflow/utils/index.jsx';
-import UnifiedWorkflow from '../orchestration_center/workflow/index.jsx';
-```
-
-**Solution**: Extract shared workflow components into a `@openan/shared-workflow`
-package that both plugins depend on.
-
-### API Function Distribution
-
-| Functions | Used by | Package |
-|-----------|---------|---------|
-| `authCheck`, `login`, `logout`, `register`, `changePassword` | Portal Shell | `@openan/portal` (already included) |
-| `getAgentCards` | registry-center plugin (own gateway) | Plugin-local `api` calls — this repo has no separate shared-api package |
-| `getWorkflows`, `parsePdf`, `handlePlan`, `generateWorkflowFromIntent`, etc. | Orchestration Center | Plugin-local |
-| `matchWorkflows`, `getStartProcessStreamUrl`, `getExecutionRecords`, etc. | Execution Center | Plugin-local |
-
-### i18n Key Distribution (282 keys total)
-
-| Key group | Count | Destination |
-|-----------|-------|-------------|
-| `nav`, `login`, `common`, `settings`, `error`, `error_boundary` | 48 | `@openan/portal` base |
-| `registry`, `agent_profile` | 43 | `plugins/registry-center/src/locales/` |
-| `orchestration`, `workflow`, `workflow_empty`, `node_label` | 76 | `plugins/orchestration-center/src/locales/` |
-| `execution` | 91 | `plugins/execution-center/src/locales/` |
-| `skills` | 22 | `plugins/skill-center/src/locales/` |
-
-## Issue #77 Compliance
-
-| Goal | Status |
-|------|--------|
-| Independent `openan-website` frontend framework project | ✅ This repo |
-| Pluggable architecture: navigation, auth, theme, i18n, plugin registration | ✅ PortalApp |
-| Plugin integration spec (routes, menu, permissions) | ✅ plugin.manifest.js |
-| Each sub-application as independent plugin | ✅ Plugin spec + config |
-| Config file for on-demand composition | ✅ plugins.config.js |
-| Standard integration spec for future extensions (Skill Center) | ✅ Plugin spec |
-| Each sub-project supports standalone mode | ✅ MockPortal |
-| One-click dev script | ✅ `scripts/dev-all.js` (starts the Portal; `mock-backend.mjs` can be launched manually for mock backends) |
-
-| No-Goal | Compliance |
-|---------|------------|
-| No cross-sub-application state sharing / event bus | ✅ Plugins communicate via backend APIs |
-| No independent version management service | ✅ Explicit bundle inventory, validated release |
-| No backend API layer changes | ✅ Backend unchanged |
-
-## Plugin delivery and access control
-
-The default bundles are `registry-center`, `orchestration-center`, `observation-center`, `virtual-showroom`, `an-ontology` and `scenario-showcase`. Execution Center is a source plugin. Execution Center and Observation Center each group two menu items under their respective manifest `group`. Button and bundle counts differ.
-
-Every entry in `routes[].permissions` and `menu[].permissions` must be satisfied. Only administrators have `portal:admin`. Unknown permissions deny access. A restricted route is unmounted and direct navigation redirects to an enabled route. Backend authorization remains independent.
-
-Registry plugin requests with a `session_token` go through the center session check at `/rest/v1/orchestrate/registry/`. The center uses its existing `AGENT_REGISTRY_URL`, `REGISTRY_ACCESS_TOKEN` or client certificate. Keep credentials server-side. Management, review, logs and health monitoring require an administrator and appropriate registry service permissions. Upgrade the center before the Portal. An explicit Authorization header takes precedence and uses the direct registry path.
+Apache License 2.0 — see [LICENSE](./LICENSE).
