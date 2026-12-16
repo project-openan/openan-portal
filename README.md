@@ -18,6 +18,8 @@ Run the backend-free reference with `npm ci && npm -w @openan-plugins/hello-port
 (http://127.0.0.1:3004). It is disabled in the full Portal by default; enable it
 in `plugins/plugin-overrides.json` only when needed. See its [setup guide](./plugins/hello-portal/README.md).
 
+After `npm ci`, run `npm -w @openan-plugins/execution-center run dev` and open http://127.0.0.1:5102. The standalone view uses MockPortal and the browser language (English or Chinese). Execution data requires a same-origin backend or API fixtures. Run `npm -w @openan-plugins/execution-center run build` for a standalone build.
+
 > **Current delivery:** **6** independent bundles are enabled in `portal/bundled-plugins.json`; install all their artifacts before `npm run build:release`. See the [deployment guide](./scripts/README-DEPLOY-EN.md). Building only the shell does not validate a complete delivery.
 
 ## How It Works

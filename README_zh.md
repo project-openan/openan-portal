@@ -16,6 +16,8 @@
 打开 http://127.0.0.1:3004。完整 Portal 默认禁用该示例，可在 `plugins/plugin-overrides.json`
 中显式启用。见 [示例说明](./plugins/hello-portal/README.md)。
 
+执行 `npm ci` 后，运行 `npm -w @openan-plugins/execution-center run dev`，访问 http://127.0.0.1:5102。独立页面使用 MockPortal，按浏览器语言显示中文或英文。查看执行数据需要同源后端或模拟接口。运行 `npm -w @openan-plugins/execution-center run build` 可独立构建该插件。
+
 ## 工作原理
 
 ```
