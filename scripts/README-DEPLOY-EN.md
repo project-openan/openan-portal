@@ -80,12 +80,12 @@ npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtua
 npm run integrations:build
 # Set appUrl in integrations/dist-plugin/an-ontology/config.json to the editor's public dedicated origin root.
 npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
-npm run build:release
-# portal/dist/plugins.release.json records versions and hashes for all assets.
+npm run build:release  # checks required plugins first, then builds portal/dist/
+# portal/dist/plugins.release.json records versions and hashes for all assets; plugins.enabled drives the deployment self-check.
 # Package portal/dist/ as openan-portal-dist.tar.gz with the deployment scripts.
 ```
 
-`npm run build` builds the shell, not a complete release. Release and Docker builds require every enabled bundle; missing artifacts fail rather than silently disabling a plugin. For a reduced delivery, explicitly edit the JSON registry and rebuild. Remote runtime bundles need separate delivery verification.
+`npm run build` builds the shell, not a complete release. Release and Docker builds require every enabled bundle (five by default); missing artifacts fail rather than silently disabling a plugin. For a reduced delivery, explicitly edit the JSON registry and rebuild. Remote runtime bundles need separate delivery verification.
 
 Set `OBSERVATION_URL` for dev/preview (default `http://127.0.0.1:5002`); containers also accept `OBSERVATION_HOST/PORT/SCHEME`. Adjust standalone Nginx's target separately. Deploy the native T-Box service and configure its browser-reachable dedicated origin root; HTTPS Portal requires an HTTPS editor. See [adapter setup](../integrations/README.md) for access control, embedding policy and verification boundaries.
 

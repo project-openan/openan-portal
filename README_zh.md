@@ -121,7 +121,7 @@ openan-website/                             ← Portal 壳、SDK 与集成适配
 │           └── loading.jsx
 │
 ├── integrations/                           ← 观测/本体独立 UMD 适配器
-└── plugins/                                ← 插件目录(自动发现)
+├── plugins/                                ← 插件目录(自动发现)
     ├── plugin-overrides.json               ← 按交付场景启用/禁用插件
     ├── hello-portal/                       ← 参考实现插件 —— 新插件以此为起点
     │   ├── package.json                    ← @openan-plugins/hello-portal
@@ -132,6 +132,8 @@ openan-website/                             ← Portal 壳、SDK 与集成适配
     ├── orchestration-center/               ← 编排中心插件
     ├── execution-center/                   ← 执行中心插件
     └── skill-center/                      ← 技能中心源码插件
+
+└── portal/bundled-plugins.json             ← bundle 启用清单（唯一交付注册表）
 ```
 
 ## 插件规范
