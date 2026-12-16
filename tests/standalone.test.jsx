@@ -28,7 +28,8 @@ test('MockPortal wraps children with a ready-to-use admin context', () => {
     expect(ctx.i18n.t('any.key')).toBe('any.key');
     expect(ctx.i18n.language).toBe('en');
     expect(ctx.navigate).toBeTypeOf('function');
-    expect(ctx.router).toEqual({ location: { pathname: '/' }, params: {} });
+    expect(ctx.router.location).toEqual({ pathname: '/' });
+    expect(ctx.router.navigate).toBeTypeOf('function');
 });
 
 test('standalone mode starts dark and the theme toggle flips the html class', async () => {
@@ -55,6 +56,7 @@ test('the injected capability stubs are callable and behave as documented', asyn
     await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(false));
     ctx.i18n.changeLanguage('zh');
     ctx.navigate('/somewhere');
+    ctx.router.navigate('/elsewhere');
     await user.click(screen.getByText('toggle theme'));
     await waitFor(() => expect(document.documentElement.classList.contains('dark')).toBe(true));
 });

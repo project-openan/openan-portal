@@ -1,8 +1,8 @@
 # OpenAN Portal 插件双模式加载方案(本地 / 远程)
 
-> **版本**: 1.0 · **日期**: 2026-08 · **适用**: openan-website Portal 框架
+> **版本**: 1.2 · **日期**: 2026-12 · **适用**: OpenAN Portal v1.2.0
 
-> 当前交付命令与约束见 [集成契约](Portal-Integration-Contract.md)。默认 bundle 启用清单已集中到 `portal/bundled-plugins.json`；下文 demo-showcase 是模板示例，不是当前仓库自带目录。
+> 当前交付命令与约束见 [集成契约](Portal-Integration-Contract.md) 与 [部署方案](OpenAN-Portal-Deployment.md)。默认 bundle 启用清单集中在 `portal/bundled-plugins.json`；下文 `demo-showcase` 是模板示例，不是当前仓库自带目录。
 
 ---
 
@@ -67,13 +67,17 @@ dist-bundle/
 
 | 字段 | 说明 |
 |------|------|
-| `id` | 插件唯一 ID |
-| `backend.gateway` | 可选,插件后端代理前缀(Portal 为其创建独立 axios) |
-| `menu[].labelKey` | i18n key(格式 `namespace:key`) |
-| `entry` | JS 产物文件名(UMD) |
-| `css` | CSS 产物文件名 |
+| `id` | 插件唯一 ID，必须与 `portal/bundled-plugins.json` 条目的 `id` 一致 |
+| `name` | 显示名称，用于菜单标签和回退 |
+| `version` | 语义版本，写入发布清单 |
+| `backend.gateway` | 可选；插件后端代理前缀（同源路径或绝对 URL），Portal 为其创建独立 axios 实例 |
+| `backend.authScope` | 可选；`component`（默认）或 `host`，决定 401/403 是否触发宿主登录失效 |
+| `menu[]` | `id`、`labelKey`、`route` 必填；`label` 作为语言资源缺失时的回退；可选 `order`、`group`、`permissions` |
+| `routes[]` | `path` 必填；可声明 `menuId`、`permissions`、`componentExport`（具名 UMD 导出，默认 `default`）、`keepMounted`（切换路由时保留有状态页面） |
+| `entry` | JS 产物文件名(UMD)，默认 `index.js` |
+| `css` | CSS 产物文件名(可选) |
 
-**注意**: menu 中不含 icon(函数无法 JSON 序列化),Portal 使用默认图标。
+**注意**: 生产用 bundle 清单应为纯 JSON，不能包含 icon 函数或 i18n loader 函数；`validateManifestMetadata` 会拒绝生命周期钩子字段。`requiredRoutes` 属于 `portal/bundled-plugins.json` 条目而非本清单字段。
 
 ### 2.3 index.js 的 UMD 全局变量约定
 
@@ -116,7 +120,7 @@ export default function DemoShowcase() {
 }
 ```
 
-**限制**: 产物模式下 Portal 无法预加载插件的 i18n namespace,插件应内置翻译或用全局 `translation` namespace。
+**限制**: bundle 清单不携带可执行的语言 loader，Portal 不加载 bundle 的 i18n namespace。菜单标签通过 `label` 或插件名回退，并注册到 Portal 基础翻译；插件 UI 自带文案（可使用全局 `translation` namespace 或自建 i18n）。
 
 ---
 
@@ -125,8 +129,8 @@ export default function DemoShowcase() {
 ### 3.1 构建命令
 
 ```bash
-cd plugins/demo-showcase    # 或独立仓库的 openan-plugin/ 目录
-node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
+# 在组件仓（或本仓插件目录）执行其 bundle 构建脚本
+npm run build:plugin        # 产物通常位于 dist-plugin/（本仓 orchestration-center 为 dist-bundle/）
 ```
 
 ### 3.2 vite.bundle.config.js 完整模板
@@ -211,30 +215,18 @@ plugin.manifest.json  ← 元数据
 ### 4.2 部署步骤
 
 ```bash
-# 1. 插件打包
-cd plugins/demo-showcase
-node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
-
-# 2. 复制产物到 Portal 本地插件目录
-mkdir -p ../../portal/public/plugins/demo-showcase
-cp dist-bundle/* ../../portal/public/plugins/demo-showcase/
+# 1. 在组件仓打包插件（产物契约见上文）
+# 2. 在 Portal 仓根目录校验并安装到 portal/public/plugins/<id>/
+npm run plugins:install -- demo-showcase=plugins/demo-showcase/dist-bundle
 ```
+
+`plugins:install` 会校验 manifest、必需文件、UMD 全局变量和文件类型，并拒绝隐藏文件、私钥与符号链接。手工复制同样可行，但 `npm run plugins:validate` / `build:release` 仍会执行相同校验。
 
 **CI 自动化**(已有):
 
-仓库内 `.github/workflows/plugin-sync.yml` 负责制品同步：下载插件制品 → 覆盖
-`portal/public/plugins/<id>/` → 注册进 `portal/bundled-plugins.json` → 自动 PR 合并。
-本仓库插件的本地手动构建/安装可用以下循环（以 orchestration-center 为例）：
-
-```bash
-for plugin in orchestration-center; do
-  cd plugins/$plugin
-  node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
-  mkdir -p ../../portal/public/plugins/$plugin
-  cp dist-bundle/* ../../portal/public/plugins/$plugin/
-  cd ../..
-done
-```
+仓库内 `.github/workflows/plugin-sync.yml` 负责制品同步：下载组件发布制品 → 覆盖
+`portal/public/plugins/<id>/` → 登记进 `portal/bundled-plugins.json`（未登记时）→ 自动 PR 合并。
+本仓库内构建源码的 orchestration-center bundle 可使用 `node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js`（产物在 `plugins/orchestration-center/dist-bundle/`）。
 
 ### 4.3 Portal 登记(bundled-plugins.json)
 
@@ -253,6 +245,7 @@ done
 
 - `id` 用于菜单/禁用管理；`mode: "bundle"` 声明产物模式；
   `entry` 为相对路径 → 本地模式，`http(s)://` 开头 → 远程模式。
+- `requiredRoutes`（可选）声明该 bundle 必须提供的原生路由；运行加载与 `build:release` 均会校验。
 
 **判定规则: `entry` 以 `/` 开头 = 本地模式(同源),以 `http(s)://` 开头 = 远程模式。**
 
@@ -295,19 +288,22 @@ server {
         add_header Content-Type application/javascript;
     }
 
-    # 插件后端 API(可选,同服务器)
-    location /rest/v1/registry/ {
+    # 插件后端 API（可选，同服务器；历史路径 /rest/v1/registry/* 请改写为 /rest/v1/registry-center/*）
+    location /rest/v1/registry-center/ {
         proxy_pass http://127.0.0.1:15000;
     }
 }
 ```
 
-**开发用 Node 静态服务**(已在 `scripts/plugin-artifact-server.mjs` 提供,端口 5500):
+**开发用 Node 静态服务**（`scripts/plugin-artifact-server.mjs`，端口 5500）：
 
 ```bash
 node scripts/plugin-artifact-server.mjs
-# → http://127.0.0.1:5500 提供 dist-bundle 目录,CORS: *
+# 默认以仓库 plugins/<id>/dist-bundle/ 为根；可用 OPENAN_PLUGIN_ROOT 指定其他根目录
+# → http://127.0.0.1:5500/plugins/<id>/<file>，CORS: *
 ```
+
+该脚本只提供本地/演示用的 CORS 静态托管，目录结构固定为 `<root>/<id>/dist-bundle/`；生产环境请使用正式的静态文件服务。
 
 ### 5.3 Portal 登记(bundled-plugins.json)
 
@@ -320,15 +316,13 @@ node scripts/plugin-artifact-server.mjs
         "mode": "bundle",
         "entry": "http://localhost:5500/plugins/demo-showcase",
         "enabled": true
-    },
-    {
-        "id": "registry-center",
-        "mode": "bundle",
-        "entry": "http://registry-center:5000/plugins/registry-center",
-        "enabled": false
     }
 ]
 ```
+
+远程模式用于替换本地模式的同一插件时，把该插件已有条目的 `entry` 改为 `http(s)://` URL 即可；不要同时保留两条 `id` 相同的记录（加载时会按重复插件处理）。
+
+> `npm run plugins:validate` / `npm run build:release` 仅接受本地 `/plugins/<id>` 条目；启用中的远程条目会使发布校验失败，远程制品必须单独验证可用性。
 
 ### 5.4 加载流程
 
@@ -336,7 +330,7 @@ node scripts/plugin-artifact-server.mjs
 Portal 启动
   ↓ fetch http://<插件服务器>/plugins/<id>/plugin.manifest.json (跨域,带 CORS)
   ↓ <link href="http://.../index.css"> 注入远程样式
-  ↓ <script src="http://.../index.js"> 注入远程 UMD (crossorigin)
+  ↓ <script src="http://.../index.js"> 注入远程 UMD
   ↓ 读取 window.__OPENAN_PLUGIN__<id>
   ↓ 注册路由,菜单出现
 ```
@@ -344,9 +338,10 @@ Portal 启动
 ### 5.5 插件独立发版流程
 
 ```bash
-# 只更新插件,Portal 不动
-cd registry-center/openan-plugin
-git tag v1.1.0
+# 只更新插件,Portal 不动（示例）
+cd registry-center/registry-center-web
+npm run build:plugin
+git tag v0.3.0             # 插件自身版本，与 Portal 版本无关
 # CI: 构建 dist-bundle → 部署到注册中心服务器的 /plugins/registry-center/
 # 用户刷新浏览器 → Portal 拉到新 manifest/index.js → 新版本生效
 ```
@@ -365,7 +360,7 @@ git tag v1.1.0
 | 插件宕机影响 | 无(产物在本地) | 该插件不可用(其他插件不受影响) |
 | 适用场景 | 统一交付、内网部署、版本强一致 | 插件独立迭代、独立团队、灰度发布 |
 
-**推荐组合**: 生产统一交付用本地模式;跨团队独立迭代用远程模式;两者可在同一 `plugins.config.js` 混用。
+**推荐组合**: 生产统一交付用本地模式;跨团队独立迭代用远程模式;同一交付中可按插件混用两种模式。
 
 ---
 
@@ -379,26 +374,19 @@ git tag v1.1.0
 | `plugins/<id>/vite.bundle.config.js` | 插件独立打包配置(UMD + external React) |
 | `portal/public/plugins/<id>/` | 本地模式产物目录 |
 | `scripts/plugin-artifact-server.mjs` | 远程模式开发/演示静态服务(:5500) |
+| `scripts/plugin-artifacts.mjs` | 制品校验（`plugins:validate`）、哈希清单与安装（`plugins:install`） |
+| `scripts/verify-release.py` | 部署前后的清单/哈希/HTTP 内容校验 |
 
 ## 8. 快速上手(5 分钟)
 
 ```bash
-# 1. 打包插件
-cd plugins/demo-showcase
-node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
+# 1. 进入组件仓构建 dist-bundle/（示例路径按实际组件仓替换）
+# 2. 在 Portal 仓根目录校验并安装
+npm run plugins:install -- demo-showcase=<组件仓>/dist-bundle
 
-# 2a. 本地模式:复制产物
-mkdir -p ../../portal/public/plugins/demo-showcase
-cp dist-bundle/* ../../portal/public/plugins/demo-showcase/
-
-# 2b. 远程模式:启动静态服务
-node ../../scripts/plugin-artifact-server.mjs
-
-# 3. 在 portal/bundled-plugins.json 登记(本地或远程,见上文)
-
-# 4. 启动 Portal 验证
-cd ../../portal
-node ../../node_modules/vite/bin/vite.js --port 3003
+# 3. 在 portal/bundled-plugins.json 登记（本地或远程，见上文；已登记则忽略）
+# 4. 启动 Portal 验证（完整交付先安装全部已启用 bundle）
+npm run dev
 # 浏览器 http://localhost:3003 → 导航栏出现 bundle 插件
 ```
 

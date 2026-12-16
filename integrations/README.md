@@ -23,9 +23,16 @@ Installing into `portal/public/plugins` copies the sidecar too. Configure before
 `build:release` so the published inventory hashes the final config. After any
 post-deployment configuration edit, regenerate the release inventory and rebuild.
 
-The other three bundles still come from registry-center, orchestration-center
-and openan-demo. `npm run build:release` validates all five; these two adapters do
-not bypass missing third-party artifacts or certify backend availability.
+The other four bundles still come from their component repositories
+(`registry-center`, `orchestration-center`, `virtual-showroom` and
+`scenario-showcase`). `npm run build:release` validates all six enabled bundles;
+these two adapters do not bypass missing third-party artifacts or certify
+backend availability.
+
+The manifests under `integrations/<id>/plugin.manifest.json` are the source for
+adapter builds. Installing an adapter replaces the matching directory under
+`portal/public/plugins/`, including its version and routes; check those against
+the committed bundle and the release notes before delivery.
 
 ## Observation / 观测
 
@@ -104,5 +111,5 @@ Unit tests cover envelopes, error states, cancellation, non-overlapping refresh,
 editor URL policy and iframe configuration. Real UMD tests compile both adapters
 and render with the host SDK context. Proxy tests exercise dev and preview.
 CI builds both adapters on Linux and Windows. Full release and live-service
-checks must additionally install the other three actual bundles and start the
+checks must additionally install the other four actual bundles and start the
 two real backends; successful shell compilation alone is not full acceptance.

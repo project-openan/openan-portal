@@ -70,6 +70,7 @@ export function MockPortal({ children }) {
             user: 'admin',
             role: 'admin',
             isAuthenticated: true,
+            isGuest: false,
             login: async () => {},
             logout: async () => {},
             check: async () => ({ auth_required: false }),
@@ -85,7 +86,7 @@ export function MockPortal({ children }) {
             changeLanguage: () => {},
         },
         navigate: () => {},
-        router: { location: { pathname: '/' }, params: {} },
+        router: { location: { pathname: '/' }, navigate: () => {} },
     };
 
     return <PortalProvider value={value}>{children}</PortalProvider>;

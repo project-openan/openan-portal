@@ -1,229 +1,224 @@
-# OpenAN Portal 部署方案(构建产物与插件交付)
+# OpenAN Portal 部署方案（构建产物与插件交付）
 
-> **版本**: 1.0 · **日期**: 2026-09 · **适用**: openan-portal Portal 框架
+> **文档版本**: 1.2 · **日期**: 2026-12 · **适用**: OpenAN Portal v1.2.0
 >
-> 相关文档: [OpenAN-Portal-Bundle-Loading.md](./OpenAN-Portal-Bundle-Loading.md)(插件产物契约与加载器细节)
+> 相关文档：[集成契约](./Portal-Integration-Contract.md) · [Bundle 加载](./OpenAN-Portal-Bundle-Loading.md) · [部署包说明](../scripts/README-DEPLOY.md) · [组件原生页面契约](./Component-Parity.md)
+
+本文说明 Portal 的交付物组成、三种插件交付模式、构建与制品安装、独立服务器与容器部署、验证和回滚。部署包中的命令与文件以 `scripts/README-DEPLOY.md` 和 `scripts/README-DEPLOY-EN.md` 为准。
 
 ---
 
-## 1. 方案概述
+## 1. 交付模型
 
-Portal 的部署产物由两部分组成:**Portal 壳 + 插件交付物**。插件有三条交付路径,
-同一个插件框架内可混用,按插件的开发形态选择:
+Portal 的部署产物由 **Portal 壳 + 插件交付物** 两部分组成：
 
-```
-                     ┌─ 源码模式插件 ──→ Portal 构建时直接编译进 assets/ ─┐
-                     │   (plugins/*/src)      无独立产物                 │
-                     │                                                   ▼
-  部署产物 =         │                                          Portal dist/
-  (portal 构建)  ────┤                                                   ▲
-  + (插件产物)       │   ┌── 本地 Bundle ── 部署阶段 copy 到 ────────────┤
-                     │   │   dist-bundle/      dist/plugins/<id>/        │
-                     └───┤                                                │
-                         └── 远程 Bundle ─── 插件自托管,不 copy ────────┘
-                             (插件服务器)      entry 写 http URL
+```text
+                     ┌─ 源码插件 (plugins/*/src) ──> 随壳层编译进 assets/ ─┐
+                     │                                                    ▼
+Portal 部署产物 =    ├─ 本地 Bundle (portal/public/plugins/<id>/) ──> dist/plugins/<id>/
+Portal 壳构建        │                                                    ▲
++ 插件制品           └─ 远程 Bundle (插件自有服务器) ── 运行时按 entry URL 加载
 ```
 
-**关键原则**: 构建产物**不入库**(dist/、dist-bundle/ 均被 .gitignore),全部在部署阶段
-构建与归集;单插件可独立更新,不需要重建 Portal。bundle 交付产物则经 `portal/public/plugins/`
-有意入库（见集成契约），`npm run build` 时随 public/ 一并进入 dist。
+- **源码插件**：位于 `plugins/<id>/`，由 `plugin-overrides.json` 控制启用；随 `npm run build` 编译进 `portal/dist/assets/`。
+- **本地 Bundle**：组件仓独立构建的 UMD 制品，经 `npm run plugins:install` 校验后安装到 `portal/public/plugins/<id>/`，由 `portal/bundled-plugins.json` 登记；这些制品有意入库（见 `.gitignore`），构建时随 `public/` 进入 `portal/dist/plugins/`。
+- **远程 Bundle**：`portal/bundled-plugins.json` 中 `entry` 为 `http(s)://` 的插件，由浏览器运行时跨域加载；`npm run plugins:validate` / `build:release` 仅接受本地 `/plugins/<id>` 制品，远程产物需单独验证。
+
+当前发布默认启用 **6** 个 bundle：`registry-center`、`orchestration-center`、`observation-center`、`virtual-showroom`、`an-ontology`、`scenario-showcase`；另外 `execution-center` 与 `skill-center`（演示数据）是源码插件。`hello-portal` 与编排中心源码插件默认禁用。版本以各插件 `plugin.manifest.json` 为准，见 `portal/public/plugins/README.md`。
 
 ---
 
-## 2. 三种插件交付模式
+## 2. 配置与登记
 
-### 2.1 模式对比
-
-| | 源码模式 | 本地 Bundle 模式 | 远程 Bundle 模式 |
-|---|---|---|---|
-| 插件代码位置 | 本仓库 `plugins/<id>/` | 本仓库或其他仓库 | 任意(插件自己的服务器) |
-| 构建 | Portal `npm run build` 一并编译 | 插件独立构建出 UMD | 插件独立构建出 UMD |
-| 部署动作 | 无(已在 Portal assets 内) | **部署时 copy 到 `dist/plugins/<id>/`** | 无(copy 到插件服务器) |
-| 运行时加载 | 构建期 import | 同源 `<script>`(零 CORS) | 跨域 `<script>`(需 CORS) |
-| 单插件更新 | 需重建 Portal | **替换目录即可** | 插件服务器自行更新 |
-| 适用场景 | 与 Portal 同仓同节奏的插件 | 插件与 Portal 分仓库/分团队 | 插件独立部署、独立发版 |
-
-### 2.2 模式开关(两处配置配合)
-
-以 registry-center 从源码模式切换到本地 Bundle 模式为例:
-
-1. **`plugins/plugin-overrides.json`** —— 禁用源码版(构建期 tree-shake):
+### 2.1 源码插件：`plugins/plugin-overrides.json`
 
 ```json
 {
-    "registry-center": { "enabled": false }
+  "hello-portal": { "enabled": false },
+  "skill-center": { "enabled": true },
+  "execution-center": { "enabled": true },
+  "orchestration-center": { "enabled": false }
 }
 ```
 
-2. **`portal/bundled-plugins.json`** —— 登记 bundle 入口（`portal/src/plugins.config.js`
-   自动导入该清单；entry 写同源路径 `/plugins/<id>` → 本地模式，
-   `http://` 开头 → 远程模式）：
+`enabled: false` 时 Vite 不生成该插件的 import，代码不会进入产物。新增源码插件只需在 `plugins/<id>/` 放置 `plugin.manifest.js`，再在 `plugin-overrides.json` 中声明（默认启用）。
+
+### 2.2 Bundle 插件：`portal/bundled-plugins.json`
+
+唯一 bundle 启用清单，`portal/src/plugins.config.js` 直接导入，并与自动发现的源码插件合并：
 
 ```json
 [
-    { "id": "registry-center", "mode": "bundle", "entry": "/plugins/registry-center", "enabled": true },
-    { "id": "registry-center-remote", "mode": "bundle", "entry": "http://registry-server:5000/plugins/registry-center", "enabled": false }
+  { "id": "registry-center", "mode": "bundle", "entry": "/plugins/registry-center", "enabled": true },
+  { "id": "orchestration-center", "mode": "bundle", "entry": "/plugins/orchestration-center", "enabled": true, "requiredRoutes": ["/orchestration"] },
+  { "id": "observation-center", "mode": "bundle", "entry": "/plugins/observation-center", "enabled": true },
+  { "id": "virtual-showroom", "mode": "bundle", "entry": "/plugins/virtual-showroom", "enabled": true },
+  { "id": "an-ontology", "mode": "bundle", "entry": "/plugins/an-ontology", "enabled": true },
+  { "id": "scenario-showcase", "mode": "bundle", "entry": "/plugins/scenario-showcase", "enabled": true }
 ]
 ```
 
-> 源码模式插件不需要任何登记——放入 `plugins/` 目录(含 `plugin.manifest.js`)即自动发现；
-> 其启用/禁用在 `plugins/plugin-overrides.json` 中声明。
+- `entry` 以 `/` 开头为本地模式（同源）；以 `http(s)://` 开头为远程模式。
+- `requiredRoutes` 是交付约束，不是 manifest 字段；发布校验（`plugins:validate` / `build:release`）和运行加载会拒绝缺少这些路由的旧制品。`plugins:install` 只校验清单身份和资产完整性。
+- 精简交付由交付者显式禁用条目（`enabled: false`）后重建，不要通过手工修改压缩产物绕过校验。
 
 ---
 
-## 3. 部署目录结构
+## 3. 构建与制品安装
 
-Portal 部署根目录(nginx root)的期望结构:
+### 3.1 安装依赖
 
+```bash
+npm ci
 ```
+
+### 3.2 组件制品
+
+注册中心、编排中心、虚拟展厅、场景展示在各自组件仓构建（通常为 `npm run build:plugin`，产物为 `dist-plugin/`），然后在本仓校验并安装：
+
+```bash
+npm run plugins:install -- registry-center=../registry-center/registry-center-web/dist-plugin
+npm run plugins:install -- orchestration-center=../orchestration-center/workflow-designer/dist-plugin
+npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
+```
+
+观测中心与 AN 本体的薄适配器由本仓 `integrations/` 构建：
+
+```bash
+npm run integrations:build
+# 安装前配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl（编辑器独立公开根 URL）
+npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+```
+
+`plugins:install` 校验 manifest、必需文件、UMD 全局变量和文件类型，拒绝隐藏文件、私钥、符号链接，并复制整个发布目录（含 `cards.json`、图片、`config.json` 等附属资源）。`scenario-showcase` 产物由组件仓发布或 `plugin-sync` 工作流同步，不再单独手工构建。
+
+### 3.3 发布构建
+
+```bash
+npm run plugins:validate   # 校验已启用 bundle，写出 portal/public/plugins.release.json 和 plugins.enabled
+npm run build:release      # plugins:validate + portal build
+```
+
+- `npm run build` 只构建壳层与源码插件，不校验 bundle 制品，适用于本地开发。
+- `npm run build:release` 是发布和 Docker 构建的唯一入口；缺少任一已启用 bundle 或其资产时会失败。
+- `portal/dist/plugins.release.json` 记录每个插件的版本和全部资产 SHA-256；`portal/dist/plugins.enabled` 驱动部署自检。
+
+---
+
+## 4. 部署
+
+### 4.1 部署产物结构
+
+```text
 <portal-dist>/
 ├── index.html
-├── assets/                          ← Portal 构建(源码模式插件已编译在内)
-│   ├── index-*.js / index-*.css
-│   └── <plugin>-*.js               ← 源码模式插件的懒加载 chunk
-├── plugins/                         ← 本地 Bundle 模式插件产物（随构建发布；单插件更新可直接替换目录）
-│   ├── <id>/
-│   │   ├── plugin.manifest.json
-│   │   ├── index.js                ← UMD,挂 window.__OPENAN_PLUGIN__<id>
-│   │   └── index.css
-│   └── ...
-└── plugins/<id>/<附属资源>           ← cards.json、images/ 等静态资源随插件产物目录一并部署
+├── assets/                          ← 壳层与源码插件的构建产物
+├── plugins/                         ← 已启用 bundle 制品（本地模式）
+│   ├── <id>/plugin.manifest.json
+│   ├── <id>/index.js                ← UMD，挂载 window.__OPENAN_PLUGIN__<id 下划线>
+│   ├── <id>/index.css
+│   └── <id>/<附属资源>               ← 如 cards.json、images/、config.json
+├── plugins.release.json             ← 版本与资产哈希清单
+└── plugins.enabled                  ← 启用插件列表（部署自检）
 ```
 
----
+### 4.2 独立服务器（nginx）
 
-## 4. 构建流程
-
-### 4.1 Portal 壳(必做)
+使用发布包中的 `deploy-zh.sh` / `deploy-en.sh`（逻辑一致，仅提示语言不同）：
 
 ```bash
-npm install
-npm run build          # → portal/dist/(源码模式插件同时编译)
+# 构建完成后，在 portal/dist/ 内打包：
+tar -czf openan-portal-dist.tar.gz index.html assets plugins plugins.release.json plugins.enabled
+
+# 目标服务器（与 deploy-*.sh、deploy-common.sh、verify-release.py、openan-portal.nginx.conf 放在同一目录）：
+sudo bash deploy-zh.sh                        # 默认部署到 /OpenA2A-T/openan-portal-frontend，端口 9003/3003
+sudo bash deploy-zh.sh /data/web 8080 8081    # 自定义目录与端口；英文提示改用 deploy-en.sh
 ```
 
-### 4.2 本地 Bundle 插件(按需,本仓库插件)
+脚本行为：
 
-在插件目录内执行(产物契约见 Bundle-Loading 文档):
+1. `cp -a` 备份旧目录（保留旧 hash chunk，旧会话可平滑过渡）→ **叠加**解压新包；
+2. 运行 `verify-release.py` 校验发布清单与全部资产哈希；
+3. 渲染 `openan-portal.nginx.conf` 模板并写入 `/etc/nginx/conf.d/openan-portal.conf`；
+4. `nginx -t` 校验后 reload；
+5. 自检首页、主包和 `plugins.enabled` 中各插件清单，全部通过时退出码为 0。
 
-```bash
-cd plugins/<id>
-node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
-# → plugins/<id>/dist-bundle/{plugin.manifest.json, index.js, index.css}
-```
+回滚：`rm -rf <WEB_ROOT> && cp -a <WEB_ROOT>.bak-<时间戳> <WEB_ROOT> && nginx -s reload`（脚本结束时打印同一条命令）。叠加部署会累积历史 chunk，可按脚本提示清理 30 天前文件。
 
-> 独立仓库插件同理,用其自带的 bundle 构建脚本
-> (如 `npm run build:plugin`,产物一般在 `dist-plugin/`)。
+nginx 模板（`scripts/openan-portal.nginx.conf`）的关键路径：
 
-### 4.3 独立仓库插件
-
-独立仓库组件（注册中心、编排中心、虚拟展厅等）在**自己的仓库**构建
-（`npm run build:plugin`），产出 `dist-plugin/`（UMD 产物 + manifest + 插件静态资源）；
-部署时用 `npm run plugins:install -- <id>=<dist-plugin 目录>` 校验后 copy 到
-`portal/public/plugins/<id>/`，附属静态资源随目录一并携带。
-
-观测中心与 AN 本体适配器由本仓 `integrations/` 构建（`npm run integrations:build`）。
-AN 本体以独立 origin 的 iframe 嵌入原生编辑器：部署侧编辑
-`integrations/dist-plugin/an-ontology/config.json` 的 `appUrl` 指定编辑器根 URL，
-不再把编辑器静态资源拷贝到 Portal 站点（旧 `ontology-demo` 已移除）。
-
----
-
-## 5. 标准部署流程
-
-```
-1. 构建 Portal            npm run build               → portal/dist/
-2. 构建 bundle 插件        逐插件 vite.bundle.config   → 各 dist-bundle/
-3. 归集产物                copy 各 dist-bundle → <portal-dist>/plugins/<id>/
-4. (独立仓库插件)          npm run plugins:install -- <id>=<dist-plugin>（校验后 copy）
-5. 发布                   将 <portal-dist>/ 置于 nginx root(或整体替换)
-6. 验证                   curl /plugins/<id>/plugin.manifest.json → 200
-                          打开 Portal,菜单出现插件项;F12 无加载错误
-```
-
-### 5.1 一键部署脚本（推荐）
-
-`scripts/deploy-zh.sh` / `deploy-en.sh`（逻辑一致，仅提示语言不同）将上述"发布 + 配置 + 验证"压缩为一条命令，适用于
-全新服务器部署与日常版本更新：
-
-```bash
-# 打包发布物（构建完成后，在 portal/dist/ 内执行）
-tar -czf openan-portal-dist.tar.gz index.html assets plugins
-
-# 目标服务器上（与 scripts/openan-portal.nginx.conf、发布包同目录）：
-sudo bash deploy-zh.sh                      # 默认: /OpenA2A-T/openan-portal-frontend, 端口 9003+3003
-sudo bash deploy-zh.sh /data/web 8080 8081  # 自定义目录与端口（英文提示改用 deploy-en.sh）
-```
-
-脚本行为：备份旧目录（带时间戳）→ 解压新版 → 渲染并写入
-`/etc/nginx/conf.d/openan-portal.conf` → `nginx -t` 校验通过后 reload →
-自检首页/主包/各插件清单并输出结果（全部通过退出码为 0，可接入 CI）。
-回滚：`rm -rf <WEB_ROOT> && cp -a <WEB_ROOT>.bak-<时间戳> <WEB_ROOT> && nginx -s reload`（备份为 `cp -a` 副本，脚本结束时输出同一命令）。
-
-前置条件与后端网关依赖（编排中心 :5001 / 注册中心 :5000；AN 本体编辑器为独立 origin，另行部署）
-见第 6 节 nginx 配置；完整部署文档随发布包提供（README-DEPLOY.md）。
-
----
-
-## 6. Nginx 配置要求
-
-```nginx
-server {
-    listen 80;
-    root /usr/share/nginx/html;        # = <portal-dist>
-    index index.html;
-
-    # 插件 UMD 产物:禁缓存(便于热更新)+ 放开 CORS(支持远程调试场景)
-    location /plugins/ {
-        add_header Cache-Control "no-cache";
-        add_header Access-Control-Allow-Origin *;
-        try_files $uri =404;
-    }
-
-    # 插件后端网关:按 manifest 的 backend.gateway 逐插件代理
-    # (示例:registry-center 声明 gateway /api/registry-center)
-    location /api/registry-center/ {
-        proxy_pass http://127.0.0.1:5000/;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_buffering off;
-    }
-
-    # SPA 回退
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-}
-```
-
----
-
-## 7. 单插件更新与回滚
-
-**更新**(本地 Bundle 插件,无需动 Portal):
-
-```bash
-cd plugins/<id> && node ../../node_modules/vite/bin/vite.js build --config vite.bundle.config.js
-cp dist-bundle/{plugin.manifest.json,index.js,index.css} <portal-dist>/plugins/<id>/
-# 浏览器 Ctrl+F5(产物为 no-cache,常规刷新亦可)
-```
-
-**回滚**: 保留上一版产物目录,回滚即反向 copy;建议按版本归档:
-
-```
-/opt/backup/<date>/plugins/<id>/...
-```
-
-源码模式插件更新需要重建 Portal(`npm run build` + 替换 `assets/`)。
-
----
-
-## 8. 模式选择建议
-
-| 场景 | 建议 |
+| 路径 | 作用 |
 |---|---|
-| 插件与 Portal 同仓库、发布节奏一致 | 源码模式(零部署成本) |
-| 插件独立仓库/独立团队,复用 Portal 域名与登录 | 本地 Bundle(部署 copy) |
-| 插件已独立部署(自带后端服务器),需要独立发版 | 远程 Bundle(自托管,`scripts/plugin-artifact-server.mjs` 可直接作为产物服务器) |
+| `/api/orchestrate/`、`/rest/v1/orchestrate/` | 编排中心后端（默认 `127.0.0.1:5001`），关闭缓冲并设置 300s 超时以支持 SSE |
+| `/api/registry-center/`、`/api/registry/`、`/rest/v1/registry-center/` | 注册中心后端（默认 `127.0.0.1:5000`）；保留历史 `/api/registry` 兼容 |
+| `/rest/v1/orchestrate/registry/*` | 带 `session_token` cookie 且无 `Authorization` 时，注册中心 UI 请求经编排中心会话校验；显式凭据直连注册中心 |
+| `/api/observe/` | 观测服务只读入口（仅 GET/HEAD，默认 `127.0.0.1:5002`） |
+| `/plugins/` | bundle 制品，`Cache-Control: no-cache` |
+| `/` | SPA 回退到 `index.html` |
 
-远程模式的产物服务器、CORS 与联调细节见
-[OpenAN-Portal-Remote-Loading.md](./OpenAN-Portal-Remote-Loading.md)。
+`deploy-zh.sh`/`deploy-en.sh` 的默认路径与端口可通过参数覆盖；修改后端地址须同步修改 nginx 模板或容器环境变量。
+
+### 4.3 容器
+
+`Dockerfile` 以 Node 22 构建（构建阶段执行 `npm ci && npm run build:release`，因此构建镜像前必须确保全部已启用 bundle 制品已经安装并位于 `portal/public/plugins/`），运行阶段为 nginx 1.27-alpine、非 root UID 101、监听 `8080`。容器使用 `default.conf.template` 和 `15-openan-backends.envsh`：
+
+| 环境变量 | 默认值 | 说明 |
+|---|---|---|
+| `BACKEND_URL` / `BACKEND_HOST`、`BACKEND_PORT`、`BACKEND_SCHEME` | `http://orchestration-center:5001` | 编排中心 |
+| `REGISTRY_URL` / `REGISTRY_HOST`、`REGISTRY_PORT`、`REGISTRY_SCHEME` | `http://registry-center:5000` | 注册中心 |
+| `OBSERVATION_URL` / `OBSERVATION_HOST`、`OBSERVATION_PORT`、`OBSERVATION_SCHEME` | `http://observation-center:5002` | 观测中心（只读 `/api/observe/`） |
+
+`OBSERVATION_URL` 指向的服务是可选的：nginx 按请求解析，缺失时仅 `/api/observe/` 返回 502，不阻止容器启动。本地验证可用：
+
+```bash
+docker compose up --build
+# 或：docker build -t openan-portal . && docker run -p 8080:8080 openan-portal
+```
+
+`docker-compose.yml` 默认把后端指向宿主机（`host.docker.internal:5000/5001`），可通过环境变量覆盖。容器内同样执行发布清单校验；远程 bundle 不受本地校验保护。
+
+---
+
+## 5. 单插件更新与回滚
+
+**Bundle 插件**（不重建壳层源码，只需重装制品并重建发布产物）：
+
+```bash
+# 在组件仓构建新制品后，于本仓执行：
+npm run plugins:install -- registry-center=../registry-center/registry-center-web/dist-plugin
+npm run build:release
+# 重新打包 portal/dist 并部署（或由 plugin-sync 工作流提交制品同步 PR）
+```
+
+更新制品后若不重新生成 `plugins.release.json`，`verify-release.py` 会因哈希不一致而失败；正式交付必须重新执行 `npm run build:release`。浏览器侧产物为 `no-cache`，刷新即可加载新版。
+
+**源码插件**：修改 `plugins/<id>/` 后必须重新执行 `npm run build:release` 并整体发布 `portal/dist`；源码插件与壳层共享语言块，不允许只上传单个 chunk。
+
+**回滚**：保留上一版 `<WEB_ROOT>.bak-<时间戳>`，执行第 4.2 节回滚命令并 reload nginx；容器镜像回滚到上一镜像标签。回滚后仍需满足当时 `plugins.release.json` 的自洽性。
+
+**发布前校验**：
+
+```bash
+python3 scripts/verify-release.py portal/dist --url https://portal.example.org
+```
+
+本地校验全部清单与资产哈希；带 `--url` 时额外核对 HTTP 响应内容哈希与 JS/CSS/JSON MIME。该检查不验证插件服务器身份签名，也不替代真实后端联调。
+
+---
+
+## 6. 验收边界
+
+- `npm test` 与 `npm run test:browser` 验证壳层、源码插件、适配器与受控 HTTP fixture；不替代真实业务后端、真实身份/TLS 配置和真实 Agent 执行的端到端验收。
+- 观测适配器与 AN 本体编辑器目前没有与 Portal 共用的后端鉴权协议。Portal 登录不是它们的服务端访问控制；生产环境须由受控网关/网络 ACL 保护，并为编辑器配置 `frame-ancestors`。不要把 Portal cookie/token 拼入 iframe URL。
+- 技能中心当前使用样例数据，不能据此判断技能库服务已实现；观测原生回放使用演示数据，实时监控须单独验证真实服务。
+- 发布前需确认 `portal/public/plugins/` 中入库制品与组件仓当前版本一致；`integrations:build` 会按 `integrations/*/plugin.manifest.json` 重新生成观测/本体适配器（当前源清单的路由、版本与已入库旧制品可能不同），安装覆盖前须确认目标路由与导航预期。
+
+---
+
+## 7. 相关文档
+
+- [Portal 集成契约](./Portal-Integration-Contract.md)
+- [Bundle 加载（产物契约与加载器）](./OpenAN-Portal-Bundle-Loading.md)
+- [组件原生页面与 Portal 集成契约](./Component-Parity.md)
+- [部署包说明（中文）](../scripts/README-DEPLOY.md) / [English](../scripts/README-DEPLOY-EN.md)
+- [组件适配器说明](../integrations/README.md)

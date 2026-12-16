@@ -1,5 +1,7 @@
 # OpenAN Portal 独立部署包
 
+> 适用：OpenAN Portal v1.2.0（Winter 2026）
+
 本包内含 OpenAN Portal（插件化统一门户）的**生产构建产物**与一键部署脚本，可在任意新服务器上独立部署。
 
 - 从当前审核过的源码和独立组件制品构建，不把历史发布包等同于当前 main；启用的插件统一由 `portal/bundled-plugins.json` 声明。
@@ -8,7 +10,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `openan-portal-dist.tar.gz` | Portal 生产构建产物（index.html + assets/ + plugins/） |
+| `openan-portal-dist.tar.gz` | Portal 生产构建产物（index.html + assets/ + plugins/ + plugins.release.json + plugins.enabled） |
 | `deploy-zh.sh` | 一键部署脚本（中文提示）：复制备份 → 叠加解压 → 装 nginx 配置 → 自检 |
 | `deploy-en.sh` | One-click deploy script (English output) |
 | `deploy-common.sh` | 两个语言脚本共用的参数校验、模板渲染与插件自检，必须一起上传 |
@@ -26,6 +28,7 @@
 |---|---|---|
 | `/api/orchestrate/`、`/rest/v1/orchestrate/` | `127.0.0.1:5001` | 编排中心 FastAPI（`python -m orchestrate.start`） |
 | `/api/registry-center/`、`/api/registry/` | `127.0.0.1:5000` | 注册中心 FastAPI |
+| `/api/observe/`（只读 GET/HEAD） | `127.0.0.1:5002` | 观测中心（可选；未部署时该路径返回 502） |
 
 > 后端未部署时 Portal 仍可打开，只是对应插件的列表数据为空/报错；至少部署编排中心（5001）即可使用「编排中心 + 执行中心」。
 

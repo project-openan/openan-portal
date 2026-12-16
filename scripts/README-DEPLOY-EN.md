@@ -1,6 +1,8 @@
 # OpenAN Portal Standalone Deployment Package
 
 > Chinese documentation: [README-DEPLOY.md](./README-DEPLOY.md) / 中文版部署文档见同目录
+>
+> Applies to: OpenAN Portal v1.2.0 (Winter 2026)
 
 This package contains the **production build artifacts** of OpenAN Portal (the pluggable unified portal) and one-click deployment scripts, ready to deploy standalone on any fresh server.
 
@@ -11,7 +13,7 @@ This package contains the **production build artifacts** of OpenAN Portal (the p
 
 | File | Description |
 |---|---|
-| `openan-portal-dist.tar.gz` | Portal production build (index.html + assets/ + plugins/) |
+| `openan-portal-dist.tar.gz` | Portal production build (index.html + assets/ + plugins/ + plugins.release.json + plugins.enabled) |
 | `deploy-zh.sh` | One-click deploy script (Chinese output): copy-backup → overlay extract → install nginx config → self-check |
 | `deploy-en.sh` | One-click deploy script (English output) |
 | `deploy-common.sh` | Shared argument validation, template rendering and inventory-based checks; upload with both scripts |
@@ -29,6 +31,7 @@ This package contains the **production build artifacts** of OpenAN Portal (the p
 |---|---|---|
 | `/api/orchestrate/`, `/rest/v1/orchestrate/` | `127.0.0.1:5001` | Orchestration Center FastAPI |
 | `/api/registry-center/`, `/api/registry/` | `127.0.0.1:5000` | Registry Center FastAPI |
+| `/api/observe/` (read-only GET/HEAD) | `127.0.0.1:5002` | Observation Center (optional; returns 502 when absent) |
 
 > Without backends the Portal still opens; the corresponding plugin panels just show empty data / errors. Deploying the Orchestration backend (5001) alone enables "Orchestration Center + Execution Center".
 
