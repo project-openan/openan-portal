@@ -37,7 +37,6 @@ export default defineConfig({
     ],
     resolve: {
         alias: {
-            '@openan/portal-sdk': path.resolve(root, '../../packages/portal-sdk/src/index.js'),
             '@openan/shared-workflow': path.resolve(root, '../../packages/shared-workflow/src/index.js'),
             '@': path.resolve(root, '../../portal/src'),
         },
