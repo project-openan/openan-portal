@@ -20,7 +20,7 @@
 
 ## 本地交付
 
-`portal/bundled-plugins.json` 是唯一 bundle 启用清单。当前默认启用注册中心、编排中心、观测中心、虚拟展厅和 AN 本体五个独立插件（仓库内另有 scenario-showcase 注册与制品，交付口径待与原作者确认），旧 `ontology-demo` 已移除。修改启用状态或远程 entry 不再编辑另一份 JS 列表。
+`portal/bundled-plugins.json` 是唯一 bundle 启用清单。当前默认启用注册中心、编排中心、观测中心、虚拟展厅和 AN 本体五个独立插件，旧 `ontology-demo` 已移除。修改启用状态或远程 entry 不再编辑另一份 JS 列表。
 
 注册中心、编排中心和虚拟展厅在来源项目中构建；观测中心和 AN 本体的薄适配器由本仓 `integrations/` 独立构建，不复制组件后端或原生编辑器源码：
 
