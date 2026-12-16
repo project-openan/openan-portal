@@ -23,11 +23,11 @@ import { createContext, useContext } from 'react';
  *
  * @typedef {Object} PortalContextValue
  * @property {object} api                — Shared axios instance (gateway mode, httpOnly cookie)
- * @property {object} auth               — { user, role, isAuthenticated, login, logout, check }
+ * @property {object} auth               — { user, role, isAuthenticated, isGuest, login, logout, check }
  * @property {object} theme              — { isDark, toggle, setDark }
  * @property {object} i18n               — i18n instance (react-i18next), plugins use own namespace
  * @property {function} navigate         — React Router navigate function
- * @property {object} router              — { location, params, navigate }
+ * @property {object} router              — { location, navigate }
  */
 
 /** @type {import('react').Context<PortalContextValue|null>} */
