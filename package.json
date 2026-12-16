@@ -41,8 +41,8 @@
     "follow-redirects": "^1.16.3"
   },
   "dependencies": {
-    "@module-federation/runtime": "^2.9.0",
-    "@module-federation/vite": "^1.20.8",
+    "@module-federation/runtime": "^2.9.7",
+    "@module-federation/vite": "^1.26.1",
     "@tisoap/react-flow-smart-edge": "^4.5.0",
     "@xyflow/react": "^12.11.0",
     "dagre": "^0.8.5",

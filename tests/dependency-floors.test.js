@@ -53,7 +53,10 @@ test('a pre-release of the floor in the lock is reported', () => {
 });
 
 test('a package missing from the lock is reported with where to change the floors', () => {
-    const problems = checkFloors(lockWith({ 'node_modules/axios': '1.20.0' }));
+    const partial = { ...FIXED };
+    delete partial['node_modules/js-yaml'];
+    delete partial['node_modules/follow-redirects'];
+    const problems = checkFloors(lockWith(partial));
     expect(problems).toHaveLength(2);
     expect(problems[0]).toMatch(/^js-yaml is not in the lock file; .*FLOORS in scripts\/check-dependency-floors\.mjs$/);
     expect(problems[1]).toMatch(/^follow-redirects is not in the lock file/);
@@ -67,4 +70,16 @@ test('a link entry without a version is told apart from a missing package', () =
 test('the lock file of this repository meets the floors', () => {
     const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
     expect(checkFloors(lock, FLOORS)).toEqual([]);
+});
+
+test.each([
+    ['@module-federation/vite', '1.21.5'],
+    ['@module-federation/dts-plugin', '2.9.0'],
+    ['adm-zip', '0.6.0'],
+    ['undici', '7.29.0'],
+    ['ws', '8.21.0'],
+])('rejects the previously audited copy of %s even under a plugin', (name, version) => {
+    const location = 'plugins/example/node_modules/' + name;
+    const lock = lockWith({ ...FIXED, [location]: version });
+    expect(checkFloors(lock)).toEqual([expect.stringContaining(location)]);
 });
