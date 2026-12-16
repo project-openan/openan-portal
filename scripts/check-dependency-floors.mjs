@@ -2,12 +2,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Fails when package-lock.json resolves a package below its security floor, so a regenerated lock cannot fall back to a release with
-// published advisories. The floors are the first releases that fix every advisory reported by the 26-winter security test
-// (openan-portal#90); raise a floor when a newer advisory is fixed. Usage: node scripts/check-dependency-floors.mjs [package-lock.json]
+// published advisories. The floors cover the 26-winter security test (openan-portal#90) and the Module Federation build-tool advisories
+// reported in openan-portal#115; raise a floor when a newer advisory is fixed. Usage: node scripts/check-dependency-floors.mjs [package-lock.json]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export const FLOORS = { axios: '1.20.0', 'js-yaml': '4.3.2', 'follow-redirects': '1.16.3' };
+export const FLOORS = {
+    axios: '1.20.0',
+    'js-yaml': '4.3.2',
+    'follow-redirects': '1.16.3',
+    '@module-federation/vite': '1.26.1',
+    '@module-federation/dts-plugin': '2.9.7',
+    'adm-zip': '0.6.1',
+    undici: '7.30.1',
+    ws: '8.23.1',
+};
 
 const core = version => String(version).split('+')[0].split('-')[0].split('.').map(n => Number.parseInt(n, 10) || 0);
 const pre = version => { const rest = String(version).split('+')[0]; const i = rest.indexOf('-'); return i < 0 ? [] : rest.slice(i + 1).split('.'); };
