@@ -141,6 +141,14 @@ try {
             assert(entry.bytes.toString('utf8').includes('config.json'), 'an-ontology does not read config.json');
         }
         if (id === 'observation-center') {
+            if (manifest.version === '1.19.5') {
+                const file = 'mock-collab-tasks.json';
+                assert(record.sha256[file], 'observation task data missing from inventory');
+                const data = await fetchOk(base, '/plugins/observation-center/' + file, 'json');
+                const { tasks } = JSON.parse(data.bytes.toString('utf8'));
+                assert(Array.isArray(tasks) && tasks.length > 0 && tasks.every(task => task.taskId && task.title),
+                    'observation task data must include a task ID and title');
+            }
             assert(manifest.routes.some(route => route.path === '/observation/third-party'
                 && route.componentExport === 'ThirdPartyObservability'),
             'observation-center must expose the ThirdPartyObservability route');

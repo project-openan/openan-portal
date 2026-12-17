@@ -13,6 +13,14 @@ OpenAN Portal 是 OpenAN 组件的可插拔 Web 外壳，提供导航、认证�
 
 > **要实现一个插件？** 请从 [`plugins/hello-portal/`](./plugins/hello-portal/) 开始——它是插件契约的参考实现。复制该目录作为起点：它演示了如何声明菜单、路由与 i18n，如何通过 `usePortalContext()` 读取框架服务，以及如何以独立模式运行。详见[示例说明](./plugins/hello-portal/README.md)。
 
+## Winter 配套要求
+
+注册中心插件 0.3.0 提供智能体注册和操作审计。管理员创建用户、修改角色、重置密码需要包含 [#248](https://github.com/project-openan/orchestration-center/pull/248) 的编排中心和 PostgreSQL 或 MySQL。重置密码会注销用户的已有会话并清除待改密标记。访客浏览需要包含 [#250](https://github.com/project-openan/orchestration-center/pull/250) 的编排中心。编排中心 v1.2.0（`5d4778e2`）已包含这两项改动。使用 Portal 会话注册智能体或执行完整审核流程，还需升级到包含后续注册代理修复的编排中心。
+
+默认关闭访客浏览。仅当部署方允许匿名读取内部业务数据时，才在编排中心的 `etc/conf/server.properties` 设置 `auth.guest.allowed=true` 并重启。该开关会允许匿名读取部分内部接口，即使用户没有点击访客入口。写入、执行、派发及管理员操作仍需授权。
+
+观测插件 1.19.5 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
+
 ## 快速开始
 
 前置条件：Node.js 20.19 或更高版本（CI 使用 Node 22）及 npm。仅独立部署校验脚本需要 Python 3.9+。

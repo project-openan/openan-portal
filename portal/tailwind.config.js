@@ -15,8 +15,6 @@
 //    License for the specific language governing permissions and limitations
 //    under the License.
 
-import typography from '@tailwindcss/typography';
-
 /** @type {import('tailwindcss').Config} */
 export default {
     darkMode: 'class',
@@ -30,7 +28,4 @@ export default {
     theme: {
         extend: {},
     },
-    plugins: [
-        typography,
-    ],
 };

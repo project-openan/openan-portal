@@ -6,6 +6,14 @@
 
 - 从当前审核过的源码和独立组件制品构建，不把历史发布包等同于当前 main；启用的插件统一由 `portal/bundled-plugins.json` 声明。
 
+## Winter 配套要求
+
+注册中心插件 0.3.0 提供智能体注册和操作审计。管理员创建用户、修改角色、重置密码需要包含 [#248](https://github.com/project-openan/orchestration-center/pull/248) 的编排中心和 PostgreSQL 或 MySQL。重置密码会注销用户的已有会话并清除待改密标记。访客浏览需要包含 [#250](https://github.com/project-openan/orchestration-center/pull/250) 的编排中心。编排中心 v1.2.0（`5d4778e2`）已包含这两项改动。使用 Portal 会话注册智能体或执行完整审核流程，还需升级到包含后续注册代理修复的编排中心。
+
+默认关闭访客浏览。仅当部署方允许匿名读取内部业务数据时，才在编排中心的 `etc/conf/server.properties` 设置 `auth.guest.allowed=true` 并重启。该开关会允许匿名读取部分内部接口，即使用户没有点击访客入口。写入、执行、派发及管理员操作仍需授权。
+
+观测插件 1.19.5 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
+
 ## 包内容
 
 | 文件 | 说明 |
@@ -85,8 +93,6 @@ npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtua
 npm run integrations:build
 # 配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl；默认保留观测中心 1.19.5 完整插件，观测适配器为可选替代。
 npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
-# 观测中心 1.19.5 的演示任务列表需从观测组件构建复制 mock-collab-tasks.json（不入库），
-# 或设置 __OPENAN_OBS_DATA_URL__ 指向真实数据接口；第三方观测入口不依赖该文件。
 npm run build:release  # 先检查必需插件，再构建 portal/dist/
 npm run verify:release # 启动静态服务，核对六个插件的路由与 HTTP 资产
 # portal/dist/plugins.release.json 记录版本与 SHA-256；plugins.enabled 用于部署自检。

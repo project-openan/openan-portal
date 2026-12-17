@@ -35,7 +35,7 @@
     "confirm_password": "确认新密码",
     "change_password_button": "修改密码",
     "change_password_error": "修改密码失败，请稍后重试",
-    "must_change_hint": "首次登录或密码被重置后，需要先修改密码"
+    "must_change_hint": "首次登录时，请按提示修改密码。"
   },
   "users": {
     "title": "用户管理",
@@ -60,7 +60,7 @@
     "reset_button": "重置",
     "reset_success": "已重置 {{name}} 的密码",
     "reset_error": "重置密码失败",
-    "reset_hint": "重置后该用户的会话将被吊销，下次登录需修改密码",
+    "reset_hint": "重置密码将注销该用户的现有会话，并清除待改密标记。",
     "role_success": "已将 {{name}} 设为{{role}}",
     "role_error": "角色修改失败",
     "delete_confirm": "确认删除",

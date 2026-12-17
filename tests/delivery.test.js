@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { inspectArtifact, installArtifact, validateArtifacts } from '../scripts/plugin-artifacts.mjs';
+import { prepareObservationDemo, inspectArtifact, installArtifact, validateArtifacts } from '../scripts/plugin-artifacts.mjs';
 
 let temp;
 beforeEach(async () => { temp = await fs.mkdtemp(path.join(os.tmpdir(), 'portal-delivery-test-')); });
@@ -178,3 +178,31 @@ test.skipIf(!bash)('rollback checks the staged site and retains both versions', 
     const previous = (await fs.readdir(temp)).find(item => item.startsWith('portal site.previous.'));
     expect(await fs.readFile(path.join(temp, previous, 'index.html'), 'utf8')).toBe('current');
 }, 15000);
+
+test('the Winter registry includes registration and operations', async () => {
+    const manifest = JSON.parse(await fs.readFile('portal/public/plugins/registry-center/plugin.manifest.json', 'utf8'));
+    const [major, minor] = manifest.version.split('.').map(Number);
+    expect(major > 0 || (major === 0 && minor >= 3)).toBe(true);
+});
+
+test('reset instructions match the server clearing the forced change flag', async () => {
+    for (const lang of ['en', 'zh']) {
+        const messages = JSON.parse(await fs.readFile('portal/src/i18n/base-' + lang + '.json', 'utf8'));
+        expect(messages.users.reset_hint).not.toMatch(/required at next login|下次登录需修改密码/);
+        expect(messages.login.must_change_hint).not.toMatch(/or a reset|密码被重置后/);
+    }
+});
+
+test('a clean release has a demo without replacing supplied observation data', async () => {
+    const { directory, manifest } = await artifact('observation-center');
+    const entry = { id: manifest.id, entry: '/plugins/observation-center' };
+    await fs.writeFile(path.join(temp, 'portal/bundled-plugins.json'), JSON.stringify([entry]));
+    await fs.writeFile(path.join(directory, 'plugin.manifest.json'), JSON.stringify({ ...manifest, version: '1.19.5' }));
+    const file = path.join(directory, 'mock-collab-tasks.json');
+    await prepareObservationDemo(temp);
+    expect(JSON.parse(await fs.readFile(file, 'utf8')).tasks[0].title).toMatch(/Demo/);
+    expect((await validateArtifacts(temp))[0].sha256['mock-collab-tasks.json']).toBeTruthy();
+    await fs.writeFile(file, 'custom data');
+    await prepareObservationDemo(temp);
+    expect(await fs.readFile(file, 'utf8')).toBe('custom data');
+});

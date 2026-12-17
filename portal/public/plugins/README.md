@@ -9,7 +9,7 @@ public-dir copy.
 
 | 目录 / id | 版本（以 `plugin.manifest.json` 为准） | 说明 |
 |---|---|---|
-| registry-center | 0.2.0 | Agent/Skill 注册中心 |
+| registry-center | 0.3.0 | Agent/Skill 注册中心 |
 | orchestration-center | 0.5.0 | 编排中心（管理页 + 构建页） |
 | observation-center | 1.19.5 | 观测中心（含第三方观测入口；完整插件默认保留） |
 | virtual-showroom | 1.1.0 | 数字展厅（Demo Showcase） |
