@@ -92,7 +92,7 @@ npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 
 `plugins:install` 校验 manifest、必需文件、UMD 全局变量和文件类型，拒绝隐藏文件、私钥、符号链接，并复制整个发布目录（含 `cards.json`、图片、`config.json` 等附属资源）。`scenario-showcase` 产物由组件仓发布或 `plugin-sync` 工作流同步，不再单独手工构建。
 
-`observation-center` v1.19.5 的演示任务列表读取 `/plugins/observation-center/mock-collab-tasks.json`（组件仓按需生成、不入库）；发布包需要该演示数据时，应从观测组件构建产物复制后再执行 `build:release`，或设置 `__OPENAN_OBS_DATA_URL__` 指向真实数据接口。第三方观测入口不依赖该文件。
+观测插件 1.19.5 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
 
 ### 3.3 发布构建
 

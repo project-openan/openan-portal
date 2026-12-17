@@ -21,6 +21,14 @@ two loading modes:
 > through `usePortalContext()`, and runs standalone. See its
 > [setup guide](./plugins/hello-portal/README.md).
 
+## Winter compatibility
+
+Registry plugin 0.3.0 supports agent registration and operation logs. Creating users, changing roles and resetting passwords require Orchestration Center [#248](https://github.com/project-openan/orchestration-center/pull/248) and PostgreSQL or MySQL. A reset revokes existing sessions and clears the pending password change. Guest browsing requires [#250](https://github.com/project-openan/orchestration-center/pull/250). Both changes are in Orchestration Center commit `5d4778e2` (v1.2.0). When using a Portal session, registration and the full review workflow also require the registry proxy update after that commit. Upgrade the center before enabling those actions.
+
+Guest browsing is off by default. Set `auth.guest.allowed=true` in the center's `etc/conf/server.properties` and restart only where anonymous access to internal data is acceptable. This enables anonymous reads on supported internal endpoints even before a visitor selects guest mode. Writes, execution, dispatch and administrator actions still require authorization.
+
+The release build preserves the component's `portal/public/plugins/observation-center/mock-collab-tasks.json` for observation plugin 1.19.5. If absent, the build supplies one synthetic task labelled `[Demo]` and hashes the file in the release inventory. For live data, set `window.__OPENAN_OBS_DATA_URL__` to a compatible task feed before loading the plugin.
+
 ## Quick start
 
 Prerequisites: Node.js 20.19 or newer (CI uses Node 22) and npm. Python 3.9+ is

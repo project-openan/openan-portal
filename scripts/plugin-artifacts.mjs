@@ -95,6 +95,33 @@ export async function validateArtifacts(root = workspace) {
     return records;
 }
 
+// Supply one clearly labelled example for the bundled 1.19.5 viewer only.
+// The component's own dataset always wins, including on subsequent builds.
+export async function prepareObservationDemo(root = workspace) {
+    const relative = 'portal/public/plugins/observation-center';
+    const directory = path.join(root, relative);
+    const config = JSON.parse(await fs.readFile(path.join(root, 'portal/bundled-plugins.json'), 'utf8'));
+    if (!config.some(item => item.id === 'observation-center' && item.enabled !== false &&
+        item.entry === '/plugins/observation-center')) return;
+    const filename = 'mock-collab-tasks.json';
+    await assertNoSymlinks(root, relative + '/' + filename);
+    const manifest = JSON.parse(await fs.readFile(path.join(directory, 'plugin.manifest.json'), 'utf8'));
+    if (manifest.version !== '1.19.5') return;
+    const task = {
+        title: '[Demo] Network diagnosis', taskId: 'demo-diagnosis', runId: 'demo-run',
+        taskType: 'fault-diagnosis', extension: 'task-t', status: 'success',
+        startedAt: '2026-12-01T00:00:00Z', durationMs: 1000, agents: ['demo-agent'],
+        workflow: { id: 'demo-workflow', type: 'fault-diagnosis', status: 'completed' },
+        steps: [], substeps: [], tokens: [], logs: [], signals: [], spanCount: 0,
+    };
+    const data = { dataset: 'a2at-collab-tasks', source: 'simulated', generatedAt: task.startedAt, tasks: [task] };
+    try {
+        await fs.writeFile(path.join(directory, filename), JSON.stringify(data), { flag: 'wx' });
+    } catch (error) {
+        if (error.code !== 'EEXIST') throw error;
+    }
+}
+
 async function main() {
     if (process.argv[2] === 'install') {
         const args = process.argv.slice(3);
@@ -108,6 +135,7 @@ async function main() {
             console.log(`Installed ${id}`);
         }
     } else {
+        await prepareObservationDemo();
         const records = await validateArtifacts();
         await fs.mkdir(path.join(workspace, 'portal/public'), { recursive: true });
         await fs.writeFile(path.join(workspace, 'portal/public/plugins.release.json'), JSON.stringify(records, null, 2) + '\n');

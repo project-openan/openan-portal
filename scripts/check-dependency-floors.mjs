@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 export const FLOORS = {
     axios: '1.20.0',
+    'postcss-selector-parser': '6.1.5',
     'js-yaml': '4.3.2',
     'follow-redirects': '1.16.3',
     '@module-federation/vite': '1.26.1',

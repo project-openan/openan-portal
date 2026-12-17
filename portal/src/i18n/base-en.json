@@ -35,7 +35,7 @@
     "confirm_password": "Confirm new password",
     "change_password_button": "Change Password",
     "change_password_error": "Failed to change password, please try again later",
-    "must_change_hint": "A password change is required after first login or a reset"
+    "must_change_hint": "Change your password when prompted at first sign-in."
   },
   "users": {
     "title": "User Management",
@@ -60,7 +60,7 @@
     "reset_button": "Reset",
     "reset_success": "Password reset for {{name}}",
     "reset_error": "Failed to reset password",
-    "reset_hint": "The user's sessions are revoked; a password change is required at next login",
+    "reset_hint": "Resetting the password signs the user out and clears the pending password change.",
     "role_success": "{{name}} is now {{role}}",
     "role_error": "Failed to change role",
     "delete_confirm": "Confirm delete",

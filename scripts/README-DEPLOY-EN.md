@@ -9,6 +9,14 @@ This package contains the **production build artifacts** of OpenAN Portal (the p
 - Build from reviewed source and independently built component artifacts. A historical deployment is not validation of the current revision.
 - Enabled bundle plugins are declared in `portal/bundled-plugins.json`.
 
+## Winter compatibility
+
+Registry plugin 0.3.0 supports agent registration and operation logs. Creating users, changing roles and resetting passwords require Orchestration Center [#248](https://github.com/project-openan/orchestration-center/pull/248) and PostgreSQL or MySQL. A reset revokes existing sessions and clears the pending password change. Guest browsing requires [#250](https://github.com/project-openan/orchestration-center/pull/250). Both changes are in Orchestration Center commit `5d4778e2` (v1.2.0). When using a Portal session, registration and the full review workflow also require the registry proxy update after that commit. Upgrade the center before enabling those actions.
+
+Guest browsing is off by default. Set `auth.guest.allowed=true` in the center's `etc/conf/server.properties` and restart only where anonymous access to internal data is acceptable. This enables anonymous reads on supported internal endpoints even before a visitor selects guest mode. Writes, execution, dispatch and administrator actions still require authorization.
+
+The release build preserves the component's `portal/public/plugins/observation-center/mock-collab-tasks.json` for observation plugin 1.19.5. If absent, the build supplies one synthetic task labelled `[Demo]` and hashes the file in the release inventory. For live data, set `window.__OPENAN_OBS_DATA_URL__` to a compatible task feed before loading the plugin.
+
 ## Package Contents
 
 | File | Description |
@@ -88,9 +96,6 @@ npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtua
 npm run integrations:build
 # Set appUrl in integrations/dist-plugin/an-ontology/config.json. The default delivery keeps the full observation-center 1.19.5 bundle; the observation adapter is optional.
 npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
-# The observation-center 1.19.5 demo task list needs mock-collab-tasks.json from the
-# observation component build (not tracked), or set __OPENAN_OBS_DATA_URL__ to real data;
-# third-party observability does not depend on it.
 npm run build:release  # checks required plugins first, then builds portal/dist/
 npm run verify:release # serves the build and checks all six plugin routes/assets over HTTP
 # portal/dist/plugins.release.json records versions and hashes for all assets; plugins.enabled drives the deployment self-check.
