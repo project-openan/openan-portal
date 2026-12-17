@@ -90,6 +90,10 @@ function PortalShell({ pluginsConfig }) {
     const [authModal, setAuthModal] = useState(null);
     const [showChangePassword, setShowChangePassword] = useState(false);
     const [disabledIds, setDisabledIds] = useState(() => new Set(localChoices(auth.currentUser)));
+    // Do not mount plugin routes until the disabled-plugin preferences for the
+    // resolved identity are known; otherwise a hard refresh to a disabled route
+    // briefly mounts that plugin and sends its backend requests.
+    const [preferencesReady, setPreferencesReady] = useState(false);
 
     const [retainedPaths, setRetainedPaths] = useState([]);
 
@@ -166,9 +170,11 @@ function PortalShell({ pluginsConfig }) {
     }, [auth.currentUser, auth.isAuthenticated, disabledIds]);
 
     useEffect(() => {
+        if (auth.isChecking) return;
         const user = auth.currentUser;
         const local = localChoices(user);
         let active = true;
+        setPreferencesReady(false);
         const load = async () => {
             if (!auth.isAuthenticated) return local;
             const prefs = await getDisabledPlugins();
@@ -181,10 +187,13 @@ function PortalShell({ pluginsConfig }) {
             return prefs.disabled_plugins;
         };
         load().catch(() => local).then(ids => {
-            if (active) setDisabledIds(new Set(ids));
+            if (active) {
+                setDisabledIds(new Set(ids));
+                setPreferencesReady(true);
+            }
         });
         return () => { active = false; };
-    }, [auth.currentUser, auth.isAuthenticated]);
+    }, [auth.currentUser, auth.isAuthenticated, auth.isChecking]);
 
     // Filter navigation and route registration through the same session permissions.
     const permittedPlugins = useMemo(() => {
@@ -251,6 +260,8 @@ function PortalShell({ pluginsConfig }) {
     }), [auth, theme, i18n, navigate, location]);
 
     // Stable per-plugin clients, built before rendering route elements.
+    // A plugin without a gateway gets the shared client, which has no baseURL;
+    // that plugin must call full paths such as /api/orchestrate/rest/v1/orchestrate/workflows.
     const pluginApis = useMemo(() => new Map((plugins || []).map(plugin =>
         [plugin.id, plugin.backend?.gateway ? createApi(plugin.backend.gateway, { authScope: plugin.backend.authScope || 'component' }) : api]
     )), [plugins]);
@@ -278,6 +289,7 @@ function PortalShell({ pluginsConfig }) {
     }
 
     if (!plugins) return <Loading />;
+    if (!preferencesReady) return <Loading />;
 
     const manager = showPluginManager && <PluginManager plugins={plugins} disabledIds={disabledIds}
         onToggle={togglePlugin} onClose={() => setShowPluginManager(false)} />;

@@ -10,10 +10,10 @@ public-dir copy.
 | 目录 / id | 版本（以 `plugin.manifest.json` 为准） | 说明 |
 |---|---|---|
 | registry-center | 0.2.0 | Agent/Skill 注册中心 |
-| orchestration-center | 0.1.0 | 编排中心 |
-| observation-center | 1.19.5 | 观测中心 |
+| orchestration-center | 0.5.0 | 编排中心（管理页 + 构建页） |
+| observation-center | 1.19.5 | 观测中心（含第三方观测入口；完整插件默认保留） |
 | virtual-showroom | 1.1.0 | 数字展厅（Demo Showcase） |
-| an-ontology | 1.0.0 | AN 本体 |
+| an-ontology | 1.1.0 | AN 本体（读取 config.json，保留工作区） |
 | scenario-showcase | 0.1.0 | 场景展示 |
 
 插件版本独立于 Portal 版本（Portal v1.2.0），以各目录 `plugin.manifest.json` 的 `version` 为准。
@@ -30,5 +30,4 @@ public-dir copy.
 Independent builds overwrite the matching sub-directory here, bump the
 manifest version, and open a PR. The JSON registry rarely changes.
 
-> `observation-center` 与 `an-ontology` 另有 `integrations/` 适配器实现，可通过
-> `npm run integrations:build` 及 `plugins:install` 覆盖本目录对应制品；其清单版本、路由与当前入库版本可能不同，安装前请核对[组件原生页面契约](../../../docs/Component-Parity.md)。
+> `an-ontology` 的当前入库制品（v1.1.0，`/an-ontology`）与 `integrations/an-ontology` 源清单一致，可通过 `npm run integrations:build` 后安装覆盖。`observation-center` 默认保留本目录的 v1.19.5 完整插件；`integrations/observation-center` v0.1.0 仅为可选替代（缺少 `/observation/third-party`），默认不要安装。安装前请核对[组件原生页面契约](../../../docs/Component-Parity.md)。

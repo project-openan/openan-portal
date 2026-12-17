@@ -11,10 +11,10 @@ vi.mock('../portal/src/service/api.js', () => ({
     logout: vi.fn(), changePassword: vi.fn(async () => {}),
     // Per-user plugin preferences mirror the browser-local list while
     // nothing has been stored server-side yet.
-    getDisabledPlugins: async () => ({
+    getDisabledPlugins: vi.fn(async () => ({
         disabled_plugins: JSON.parse(localStorage.getItem('openan-disabled-plugins') || '[]'),
         stored: false,
-    }),
+    })),
     setDisabledPlugins: vi.fn(async () => ({})),
 }));
 import { changePassword } from '../portal/src/service/api.js';
@@ -204,6 +204,18 @@ test('a corrupted local plugin preference degrades to no disabled plugins', asyn
     localStorage.setItem('openan-disabled-plugins', '{not valid json');
     await render([plugin('healthy')]);
     expect(node.textContent).toContain('HEALTHY_CONTENT');
+});
+test('a disabled plugin route waits for preferences before mounting', async () => {
+    localStorage.setItem('openan-disabled-plugins', '["healthy"]');
+    localStorage.setItem('openan-disabled-plugins-owner', 'operator');
+    const { getDisabledPlugins } = await import('../portal/src/service/api.js');
+    let release;
+    getDisabledPlugins.mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
+    await render([plugin('healthy')]);
+    expect(node.textContent).not.toContain('HEALTHY_CONTENT');
+    release({ disabled_plugins: ['healthy'], stored: true });
+    await flush();
+    expect(node.textContent).not.toContain('HEALTHY_CONTENT');
 });
 
 test('bundle plugins load through the bundle loader and join the routes', async () => {

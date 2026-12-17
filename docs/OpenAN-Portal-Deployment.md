@@ -50,10 +50,10 @@ Portal 壳构建        │                                                    �
 ```json
 [
   { "id": "registry-center", "mode": "bundle", "entry": "/plugins/registry-center", "enabled": true },
-  { "id": "orchestration-center", "mode": "bundle", "entry": "/plugins/orchestration-center", "enabled": true, "requiredRoutes": ["/orchestration"] },
-  { "id": "observation-center", "mode": "bundle", "entry": "/plugins/observation-center", "enabled": true },
+  { "id": "orchestration-center", "mode": "bundle", "entry": "/plugins/orchestration-center", "enabled": true, "requiredRoutes": ["/orchestration", "/orchestration-builder"] },
+  { "id": "observation-center", "mode": "bundle", "entry": "/plugins/observation-center", "enabled": true, "requiredRoutes": ["/observation", "/observation/third-party"] },
   { "id": "virtual-showroom", "mode": "bundle", "entry": "/plugins/virtual-showroom", "enabled": true },
-  { "id": "an-ontology", "mode": "bundle", "entry": "/plugins/an-ontology", "enabled": true },
+  { "id": "an-ontology", "mode": "bundle", "entry": "/plugins/an-ontology", "enabled": true, "requiredRoutes": ["/an-ontology"] },
   { "id": "scenario-showcase", "mode": "bundle", "entry": "/plugins/scenario-showcase", "enabled": true }
 ]
 ```
@@ -82,22 +82,27 @@ npm run plugins:install -- orchestration-center=../orchestration-center/workflow
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 ```
 
-观测中心与 AN 本体的薄适配器由本仓 `integrations/` 构建：
+AN 本体的薄适配器由本仓 `integrations/` 构建；观测中心默认保留入库的 v1.19.5 完整插件，`integrations/observation-center` 仅为可选替代（安装会覆盖完整插件并缺少 `/observation/third-party`）：
 
 ```bash
 npm run integrations:build
 # 安装前配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl（编辑器独立公开根 URL）
-npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 ```
 
 `plugins:install` 校验 manifest、必需文件、UMD 全局变量和文件类型，拒绝隐藏文件、私钥、符号链接，并复制整个发布目录（含 `cards.json`、图片、`config.json` 等附属资源）。`scenario-showcase` 产物由组件仓发布或 `plugin-sync` 工作流同步，不再单独手工构建。
+
+`observation-center` v1.19.5 的演示任务列表读取 `/plugins/observation-center/mock-collab-tasks.json`（组件仓按需生成、不入库）；发布包需要该演示数据时，应从观测组件构建产物复制后再执行 `build:release`，或设置 `__OPENAN_OBS_DATA_URL__` 指向真实数据接口。第三方观测入口不依赖该文件。
 
 ### 3.3 发布构建
 
 ```bash
 npm run plugins:validate   # 校验已启用 bundle，写出 portal/public/plugins.release.json 和 plugins.enabled
 npm run build:release      # plugins:validate + portal build
+npm run verify:release     # 启动 portal/dist 静态服务，校验六个插件的路由与 HTTP 资产
 ```
+
+CI 在 Linux/Windows 上执行 `build:release`，并在同一构建上执行 `verify:release`；浏览器回归另行执行。
 
 - `npm run build` 只构建壳层与源码插件，不校验 bundle 制品，适用于本地开发。
 - `npm run build:release` 是发布和 Docker 构建的唯一入口；缺少任一已启用 bundle 或其资产时会失败。
@@ -112,6 +117,7 @@ npm run build:release      # plugins:validate + portal build
 ```text
 <portal-dist>/
 ├── index.html
+├── favicon.ico
 ├── assets/                          ← 壳层与源码插件的构建产物
 ├── plugins/                         ← 已启用 bundle 制品（本地模式）
 │   ├── <id>/plugin.manifest.json
@@ -127,8 +133,8 @@ npm run build:release      # plugins:validate + portal build
 使用发布包中的 `deploy-zh.sh` / `deploy-en.sh`（逻辑一致，仅提示语言不同）：
 
 ```bash
-# 构建完成后，在 portal/dist/ 内打包：
-tar -czf openan-portal-dist.tar.gz index.html assets plugins plugins.release.json plugins.enabled
+# 构建完成后，在 portal/dist/ 内打包（包含 index.html 引用的 favicon.ico）：
+tar -czf openan-portal-dist.tar.gz index.html favicon.ico assets plugins plugins.release.json plugins.enabled
 
 # 目标服务器（与 deploy-*.sh、deploy-common.sh、verify-release.py、openan-portal.nginx.conf 放在同一目录）：
 sudo bash deploy-zh.sh                        # 默认部署到 /OpenA2A-T/openan-portal-frontend，端口 9003/3003
@@ -137,13 +143,13 @@ sudo bash deploy-zh.sh /data/web 8080 8081    # 自定义目录与端口；英�
 
 脚本行为：
 
-1. `cp -a` 备份旧目录（保留旧 hash chunk，旧会话可平滑过渡）→ **叠加**解压新包；
-2. 运行 `verify-release.py` 校验发布清单与全部资产哈希；
+1. 已有旧目录时用 `cp -a` 备份（保留旧 hash chunk，旧会话可平滑过渡）并打印回滚命令；首次部署跳过备份 → **叠加**解压新包；
+2. 运行 `verify-release.py --site` 校验入口、引用资产（含 `favicon.ico`）、发布清单与全部资产哈希；
 3. 渲染 `openan-portal.nginx.conf` 模板并写入 `/etc/nginx/conf.d/openan-portal.conf`；
 4. `nginx -t` 校验后 reload；
 5. 自检首页、主包和 `plugins.enabled` 中各插件清单，全部通过时退出码为 0。
 
-回滚：`rm -rf <WEB_ROOT> && cp -a <WEB_ROOT>.bak-<时间戳> <WEB_ROOT> && nginx -s reload`（脚本结束时打印同一条命令）。叠加部署会累积历史 chunk，可按脚本提示清理 30 天前文件。
+回滚：部署输出会打印 `bash deploy-zh.sh --rollback <WEB_ROOT> <WEB_ROOT>.bak-<时间戳>`（英文脚本同理）。回滚先把备份复制到临时目录，校验入口与发布清单后再与当前目录切换，当前版本保留为 `<WEB_ROOT>.previous.<随机后缀>`，不删除备份，也不需要 reload nginx（仅切换静态内容，nginx 配置保持不变）。首次部署没有旧目录时不会创建备份，也不会输出回滚命令；不要手工先删除当前目录再复制备份。叠加部署会累积历史 chunk，可按脚本提示清理 30 天前文件。
 
 nginx 模板（`scripts/openan-portal.nginx.conf`）的关键路径：
 
@@ -194,11 +200,12 @@ npm run build:release
 
 **源码插件**：修改 `plugins/<id>/` 后必须重新执行 `npm run build:release` 并整体发布 `portal/dist`；源码插件与壳层共享语言块，不允许只上传单个 chunk。
 
-**回滚**：保留上一版 `<WEB_ROOT>.bak-<时间戳>`，执行第 4.2 节回滚命令并 reload nginx；容器镜像回滚到上一镜像标签。回滚后仍需满足当时 `plugins.release.json` 的自洽性。
+**回滚**：保留上一版 `<WEB_ROOT>.bak-<时间戳>`，执行第 4.2 节 `deploy-*.sh --rollback` 命令；该命令校验备份入口与清单、切换静态目录并保留当前版本为 `<WEB_ROOT>.previous.<随机后缀>`，不删除备份，也不需要 reload nginx。容器镜像回滚到上一镜像标签。回滚后仍需满足当时 `plugins.release.json` 的自洽性。
 
 **发布前校验**：
 
 ```bash
+npm run verify:release
 python3 scripts/verify-release.py portal/dist --url https://portal.example.org
 ```
 
@@ -208,10 +215,10 @@ python3 scripts/verify-release.py portal/dist --url https://portal.example.org
 
 ## 6. 验收边界
 
-- `npm test` 与 `npm run test:browser` 验证壳层、源码插件、适配器与受控 HTTP fixture；不替代真实业务后端、真实身份/TLS 配置和真实 Agent 执行的端到端验收。
+- `npm test`、`npm run verify:release` 与 `npm run test:browser` 验证壳层、源码插件、适配器、六插件发布路由/资产与受控 HTTP fixture；不替代真实业务后端、真实身份/TLS 配置和真实 Agent 执行的端到端验收。
 - 观测适配器与 AN 本体编辑器目前没有与 Portal 共用的后端鉴权协议。Portal 登录不是它们的服务端访问控制；生产环境须由受控网关/网络 ACL 保护，并为编辑器配置 `frame-ancestors`。不要把 Portal cookie/token 拼入 iframe URL。
 - 技能中心当前使用样例数据，不能据此判断技能库服务已实现；观测原生回放使用演示数据，实时监控须单独验证真实服务。
-- 发布前需确认 `portal/public/plugins/` 中入库制品与组件仓当前版本一致；`integrations:build` 会按 `integrations/*/plugin.manifest.json` 重新生成观测/本体适配器（当前源清单的路由、版本与已入库旧制品可能不同），安装覆盖前须确认目标路由与导航预期。
+- 默认交付固定为：编排中心 v0.5.0（含 `/orchestration-builder`）、观测中心 v1.19.5（含 `/observation/third-party`）、AN 本体 v1.1.0（`/an-ontology`，读取 `config.json`）；组件升级后须按 [组件原生页面契约](./Component-Parity.md) 重新构建并安装，再执行 `build:release` 与 `verify:release`。`integrations/observation-center` v0.1.0 是可选替代，默认不要安装。
 
 ---
 

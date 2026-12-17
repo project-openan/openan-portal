@@ -238,7 +238,7 @@ Plugins read framework services through `usePortalContext()`:
 
 | Service | Type | What it provides |
 |---|---|---|
-| `api` | axios instance | `withCredentials: true`, 120s timeout, response interceptor unwrapping `.data`. A plugin with `backend.gateway` receives a dedicated instance scoped to that gateway; otherwise the shared default client (orchestration gateway defaults) is injected. Only `host` auth scope dispatches `auth-expired` / forced password-change events on 401/403. |
+| `api` | axios instance | `withCredentials: true`, 120s timeout, response interceptor unwrapping `.data`. A plugin with `backend.gateway` receives a dedicated instance scoped to that gateway; otherwise the shared default client (no `baseURL`) is injected, so callers use full paths such as `/api/orchestrate/rest/v1/orchestrate/workflows`. Only `host` auth scope dispatches `auth-expired` / forced password-change events on 401/403. |
 | `auth` | object | `user`, `role`, `isAuthenticated`, `isGuest`, `login(username, password)`, `logout()`, `check()`. The backend `/auth/check` response also controls guest browsing, self-registration and forced password change. Administrators manage users at `/users`. |
 | `theme` | object | `isDark`, `toggle()`, `setDark(boolean)`; persisted to `localStorage` and applied as the `dark` class on `<html>`. |
 | `i18n` | i18next instance | Use `useTranslation('your-namespace')`. The Portal loads source-plugin locales at startup; bundle menus use the label fallback described above. |
@@ -264,8 +264,10 @@ npm run plugins:install -- registry-center=../registry-center/registry-center-we
 npm run plugins:install -- orchestration-center=../orchestration-center/workflow-designer/dist-plugin
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
-# Configure integrations/dist-plugin/an-ontology/config.json before installing the adapters.
-npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+# Configure integrations/dist-plugin/an-ontology/config.json before installing the AN ontology adapter.
+# The default delivery keeps the full observation-center 1.19.5 bundle; the
+# integrations/observation-center adapter is optional and would replace it.
+npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 npm run plugins:validate
 ```
 
@@ -291,12 +293,15 @@ npm run integrations:build   # build observation/ontology adapters to integratio
 npm run plugins:validate     # validate enabled bundles; writes plugins.release.json / plugins.enabled
 npm run build                # build shell + source plugins into portal/dist (no bundle validation)
 npm run build:release        # plugins:validate, then build; required for release and Docker
+npm run verify:release       # serve portal/dist; check all six plugin routes and HTTP assets
 npm run test:browser         # Playwright regressions; run `npx playwright install chromium` first
 npm run check:deps           # enforce axios/js-yaml/follow-redirects floors
 ```
 
 `npm run build` is suitable for local shell development. Release and container
-builds must use `npm run build:release`.
+builds must use `npm run build:release`; CI then runs `npm run verify:release` against
+the complete six-plugin build. `npm run test:browser` covers the shell and the two
+adapter fixtures; it does not replace the live backend FIT.
 
 ## Design decisions
 

@@ -30,6 +30,9 @@ test.each(['/rest/v1/registry-center/agent-cards', '/api/registry-center/rest/v1
     expect(client.getUri({ url })).toBe('/api/registry-center/rest/v1/registry-center/agent-cards');
     await client.get(url);
 });
+test('the shared client has no baseURL, so plugins without a gateway pass full paths', () => {
+    expect(api.defaults.baseURL).toBeUndefined();
+});
 test('forbidden does not log out unless backend requests password change', async () => {
     const expired = vi.fn(), required = vi.fn();
     window.addEventListener('auth-expired', expired); window.addEventListener('auth-password-change-required', required);

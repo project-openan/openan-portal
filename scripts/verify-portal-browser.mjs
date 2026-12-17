@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Shell + two real UMD adapters with controlled HTTP fixtures. This is not a
-// substitute for a five-component production release or real business E2E.
+// substitute for the six-plugin release check or real business E2E.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -65,8 +65,15 @@ try {
     await page.getByRole('alert').filter({ hasText: '401' }).waitFor();
     assert.equal(await page.locator('input[type=password]').count(), 0, 'independent 401 must not log out the host');
     unauthorized = false;
-    await page.goto(url + '/ontology');
+    await page.goto(url + '/an-ontology');
     await page.locator('iframe').waitFor();
+    await page.getByRole('navigation').getByRole('button', { name: 'Observation Center', exact: true }).click();
+    await page.waitForURL('**/observation');
+    await page.getByRole('navigation').getByRole('button', { name: 'AN Ontology', exact: true }).first().click();
+    await page.getByRole('navigation').getByRole('button', { name: 'AN Ontology', exact: true }).last().click();
+    await page.waitForURL('**/an-ontology');
+    await page.locator('iframe').waitFor();
+    assert(await page.locator('iframe').evaluate(element => element.isConnected), 'switching menus must retain the editor frame');
     await page.setViewportSize({ width: 800, height: 480 });
     await panel.focus(); await page.keyboard.press('End');
     await page.waitForFunction(() => document.querySelector('iframe').getBoundingClientRect().bottom <= innerHeight);
@@ -78,7 +85,7 @@ try {
     const pending = new Promise(resolve => { release = resolve; });
     const handler = async route => { await pending; await route.abort().catch(() => {}); };
     await hanging.route('**/plugins/observation-center/plugin.manifest.json', handler);
-    await hanging.goto(url + '/ontology', { waitUntil: 'domcontentloaded' });
+    await hanging.goto(url + '/an-ontology', { waitUntil: 'domcontentloaded' });
     await hanging.getByRole('alert').filter({ hasText: 'timed out' }).waitFor({ timeout: 66000 });
     assert(await hanging.locator('main').isVisible());
     await hanging.getByRole('button', { name: 'Settings', exact: true }).click();

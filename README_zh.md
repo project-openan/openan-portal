@@ -172,7 +172,7 @@ export default {
 
 | 服务 | 类型 | 提供内容 |
 |---|---|---|
-| `api` | axios 实例 | `withCredentials: true`、120s 超时、响应拦截器自动解包 `.data`。声明 `backend.gateway` 的插件获得绑定该网关的独立实例，否则注入共享默认客户端（默认走编排网关）。仅 `host` 认证作用域会在 401/403 时触发 `auth-expired` / 强制改密事件。 |
+| `api` | axios 实例 | `withCredentials: true`、120s 超时、响应拦截器自动解包 `.data`。声明 `backend.gateway` 的插件获得绑定该网关的独立实例，否则注入共享默认客户端（无 `baseURL`；请使用完整路径，例如 `/api/orchestrate/rest/v1/orchestrate/workflows`）。仅 `host` 认证作用域会在 401/403 时触发 `auth-expired` / 强制改密事件。 |
 | `auth` | object | `user`、`role`、`isAuthenticated`、`isGuest`、`login(username, password)`、`logout()`、`check()`。后端 `/auth/check` 同时决定访客浏览、自助注册和强制改密状态；管理员在 `/users` 管理用户。 |
 | `theme` | object | `isDark`、`toggle()`、`setDark(boolean)`；持久化到 `localStorage`，并在 `<html>` 上应用 `dark` class。 |
 | `i18n` | i18next 实例 | 使用 `useTranslation('your-namespace')`；源码插件语言资源在启动时加载，bundle 菜单使用上述标签回退。 |
@@ -190,8 +190,9 @@ npm run plugins:install -- registry-center=../registry-center/registry-center-we
 npm run plugins:install -- orchestration-center=../orchestration-center/workflow-designer/dist-plugin
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
-# 安装适配器前先配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl。
-npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+# 安装 AN 本体适配器前先配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl。
+# 默认交付保留观测中心 1.19.5 完整插件；integrations/observation-center 适配器为可选替代，安装会覆盖它。
+npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 npm run plugins:validate
 ```
 
@@ -209,11 +210,12 @@ npm run integrations:build   # 构建观测/本体适配器到 integrations/dist
 npm run plugins:validate     # 校验已启用 bundle，写出 plugins.release.json / plugins.enabled
 npm run build                # 构建壳层与源码插件到 portal/dist（不校验 bundle）
 npm run build:release        # 先 plugins:validate 再构建；发布与 Docker 必须使用
+npm run verify:release       # 启动 portal/dist 静态服务，校验六个插件的路由与 HTTP 资产
 npm run test:browser         # Playwright 回归；首次先执行 npx playwright install chromium
 npm run check:deps           # 校验 axios/js-yaml/follow-redirects 版本下限
 ```
 
-`npm run build` 适用于本地壳层开发；发布与容器构建必须使用 `npm run build:release`。
+`npm run build` 适用于本地壳层开发；发布与容器构建必须使用 `npm run build:release`，CI 随后执行 `npm run verify:release` 校验完整六插件构建。`npm run test:browser` 覆盖壳层与两个适配器夹具，不替代真实后端 FIT。
 
 ## 设计决策
 
