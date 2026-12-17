@@ -10,9 +10,11 @@ npm ci
 npm run integrations:build
 # Configure integrations/dist-plugin/an-ontology/config.json before installing:
 # { "appUrl": "https://ontology.example.org/" }
+# The default delivery keeps the committed observation-center 1.19.5 plugin;
+# the observation adapter below is an optional replacement, not installed by default.
 # Optional native demo UI: integrations/dist-plugin/observation-center/config.json
 # { "appUrl": "https://observation-demo.example.org/" }
-npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 ```
 
 Both outputs contain a real UMD component, scoped CSS and a manifest. React,
@@ -23,16 +25,21 @@ Installing into `portal/public/plugins` copies the sidecar too. Configure before
 `build:release` so the published inventory hashes the final config. After any
 post-deployment configuration edit, regenerate the release inventory and rebuild.
 
-The other four bundles still come from their component repositories
-(`registry-center`, `orchestration-center`, `virtual-showroom` and
-`scenario-showcase`). `npm run build:release` validates all six enabled bundles;
-these two adapters do not bypass missing third-party artifacts or certify
-backend availability.
+The default delivery keeps the committed `observation-center` v1.19.5 bundle
+from its component repository, alongside `registry-center`, `orchestration-center`,
+`virtual-showroom` and `scenario-showcase`. Only the AN ontology adapter is
+installed from `integrations/` by default; the observation adapter is an optional
+replacement that does not provide `/observation/third-party`. `npm run build:release`
+validates all six enabled bundles; these adapters do not bypass missing third-party
+artifacts or certify backend availability.
 
 The manifests under `integrations/<id>/plugin.manifest.json` are the source for
 adapter builds. Installing an adapter replaces the matching directory under
-`portal/public/plugins/`, including its version and routes; check those against
-the committed bundle and the release notes before delivery.
+`portal/public/plugins/`, including its version and routes. The committed
+`an-ontology` v1.1.0 matches this source (`/an-ontology`, `keepMounted: true`,
+`config.json`); installing the observation adapter would replace the full
+v1.19.5 plugin and fail the `/observation/third-party` required route unless the
+release registry and documentation are changed explicitly.
 
 ## Observation / 观测
 
@@ -65,6 +72,9 @@ The optional `observation-center/config.json` points to the component's original
 real service view. Replay data is explicitly labelled demo data. It is not
 evidence that a real agent execution or telemetry pipeline succeeded. The URL
 policy is the same origin-root/HTTPS policy described below for the editor.
+The committed observation-center v1.19.5 bundle is the default delivery; this
+adapter is only for an explicit replacement and does not include the
+third-party observability entry.
 
 ## Ontology / 本体
 
@@ -110,6 +120,7 @@ for backend authorization.
 Unit tests cover envelopes, error states, cancellation, non-overlapping refresh,
 editor URL policy and iframe configuration. Real UMD tests compile both adapters
 and render with the host SDK context. Proxy tests exercise dev and preview.
-CI builds both adapters on Linux and Windows. Full release and live-service
-checks must additionally install the other four actual bundles and start the
-two real backends; successful shell compilation alone is not full acceptance.
+CI builds both adapters and runs `build:release` / `verify:release` on Linux and
+Windows. Full release and live-service checks must additionally start the real
+backends and exercise the six-plugin routes; successful shell compilation alone
+is not full acceptance.

@@ -26,7 +26,7 @@
 
 `portal/bundled-plugins.json` 是唯一 bundle 启用清单。当前默认启用注册中心、编排中心、观测中心、虚拟展厅、场景演示（scenario-showcase）和 AN 本体六个独立插件，旧 `ontology-demo` 已移除。修改启用状态或远程 entry 不再编辑另一份 JS 列表。源码插件方面：执行中心（`execution-center`）与技能中心（`skill-center`，演示数据）在 `plugins/plugin-overrides.json` 中启用；编排中心源码插件已由 bundle 取代而禁用；`hello-portal` 默认禁用。
 
-注册中心、编排中心、虚拟展厅和场景展示在来源项目中构建；观测中心和 AN 本体的薄适配器由本仓 `integrations/` 独立构建，不复制组件后端或原生编辑器源码：
+注册中心、编排中心、虚拟展厅和场景展示在来源项目中构建；观测中心默认使用入库的 v1.19.5 完整插件；AN 本体的薄适配器由本仓 `integrations/` 独立构建并作为默认交付，不复制组件后端或原生编辑器源码；`integrations/observation-center` v0.1.0 仅为可选替代，安装会覆盖完整观测插件并缺少 `/observation/third-party`：
 
 ```bash
 npm ci
@@ -34,7 +34,7 @@ npm run plugins:install -- registry-center=../registry-center/registry-center-we
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
 # 编辑 integrations/dist-plugin/an-ontology/config.json，appUrl 设置为本体编辑器公开根 URL。
-npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 npm run lint
 npm test
 npm run build:release
@@ -46,9 +46,9 @@ npm run build:release
 
 部署脚本须携带 deploy-common.sh；目录和端口先校验，Nginx root 按实际 WEB_ROOT 渲染，自检只访问发布清单中的启用插件。完整端到端联调仍需真实后端、正确 TLS/身份配置，不由单元测试替代。
 
-部署还须携带 `verify-release.py` 并提供 Python 3.9+（默认 python3，PYTHON_BIN 可覆盖）。解压后、重载前核对全部插件清单资产 SHA-256；HTTP 自检访问全部清单文件，比较响应内容哈希，并核对 JS/CSS/JSON MIME。不把缺 JS 的 manifest 200 或 SPA fallback 当成成功。本检查不替代发布者身份/签名验证。
+部署还须携带 `verify-release.py` 并提供 Python 3.9+（默认 python3，PYTHON_BIN 可覆盖）。解压后、重载前核对全部插件清单资产 SHA-256；HTTP 自检访问全部清单文件，比较响应内容哈希，并核对 JS/CSS/JSON MIME。不把缺 JS 的 manifest 200 或 SPA fallback 当成成功。部署脚本用 `--site` 校验入口及引用资产（含 `favicon.ico`）；回滚先校验备份的入口与清单，再切换静态目录。本检查不替代发布者身份/签名验证。
 
-`npm run test:browser` 在隔离临时包中编译真实壳层和两个适配器，用受控 HTTP fixture 验证滚轮/键盘、小窗口、认证域隔离、挂起恢复及最小 SDK 示例，不替代真实业务后端的端到端验收。首次执行先 `npx playwright install chromium`；也可设置 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 使用本机测试浏览器。Linux CI 执行该回归，Windows/Linux 均执行单元测试和构建。
+`npm run test:browser` 在隔离临时包中编译真实壳层和两个适配器，用受控 HTTP fixture 验证滚轮/键盘、小窗口、认证域隔离、挂起恢复及最小 SDK 示例，不替代真实业务后端的端到端验收。首次执行先 `npx playwright install chromium`；也可设置 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 使用本机测试浏览器。Linux CI 执行该回归；Windows/Linux 均执行单元测试、`npm run build:release` 与 `npm run verify:release`：后者启动静态服务，核对六个启用插件的清单、必需路由、资产 SHA-256、MIME 与 SPA 路由响应，仍不替代真实业务后端 E2E。
 
 `apply-plugin-registration.sh` 仅作为旧预构建制品的兼容工具，保留补回三类插件及设置 AN 本体 URL 的接口。它支持旧反引号和当前 JSON 风格，幂等且拒绝歧义/未知结构，不依赖 `zu` 等压缩变量名。新源码已经登记六个插件，应重建而非修改 hash 产物；兼容脚本不能替代制品安装和发布校验。
 
@@ -58,6 +58,6 @@ npm run build:release
 
 观测适配器读取 `/rest/v1/observe/traces` 及详情，展示真实会话、拓扑节点/连线、指标与最近 200 条交互。请求完成后间隔 5 秒刷新快照，不是 SSE，也不控制任何 Task-T 或 Notification-T 订阅；不会根据某条通知的 completed 状态断开引擎订阅。切换会话和卸载取消旧请求，失败明确显示，不把 SPA HTML 或错误包络当作空数据。
 
-AN 本体通过独立 origin 的原生 T-Box 编辑器嵌入，继续使用原服务的工作区协议和 `/static` 资产，不把这些通用根路径代理进 Portal。`config.json` 的 `appUrl` 必须是无凭据、无查询参数的 HTTP(S) 根 URL；HTTPS Portal 不允许降级到 HTTP，禁止同源递归嵌入。旧 `__OPENAN_ONTOLOGY_APP_URL__` 注入优先兼容。未配置时明确报错；不伪造编辑器或 A-Box 菜单。由 `integrations/` 构建的 AN 本体适配器声明 `keepMounted: true`，切走菜单仅隐藏容器、保留已打开工作区（不提供数据持久化）；主题/语言保留原编辑器行为。已入库的旧版 `an-ontology` bundle 清单与适配器源清单的路由、版本可能不同，安装前须确认，见 [部署方案](./OpenAN-Portal-Deployment.md) 的验收边界。
+AN 本体通过独立 origin 的原生 T-Box 编辑器嵌入，继续使用原服务的工作区协议和 `/static` 资产，不把这些通用根路径代理进 Portal。`config.json` 的 `appUrl` 必须是无凭据、无查询参数的 HTTP(S) 根 URL；HTTPS Portal 不允许降级到 HTTP，禁止同源递归嵌入。旧 `__OPENAN_ONTOLOGY_APP_URL__` 注入优先兼容。未配置时明确报错；不伪造编辑器或 A-Box 菜单。由 `integrations/` 构建的 AN 本体适配器声明 `keepMounted: true`，切走菜单仅隐藏容器、保留已打开工作区（不提供数据持久化）；主题/语言保留原编辑器行为。当前入库的 `an-ontology` v1.1.0 与 `integrations/an-ontology` 源清单一致（`/an-ontology`、`keepMounted: true`、读取 `config.json`）；安装前仍应核对版本与路由，见 [部署方案](./OpenAN-Portal-Deployment.md) 的验收边界。
 
 这些服务目前没有与 Portal 共用的后端鉴权协议。Portal 登录页面不是它们的服务端访问控制：生产环境需由受控网关/网络 ACL 保护观测读取与编辑器 origin，并为编辑器配置允许 Portal 的 `frame-ancestors`。禁止把 Portal cookie/token 拼入 iframe URL；观测后端的 Langfuse 密钥也不会带到浏览器。

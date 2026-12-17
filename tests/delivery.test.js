@@ -135,3 +135,46 @@ test('release rejects duplicate ids and cross-plugin route collisions', async ()
     await fs.writeFile(path.join(temp, 'portal/bundled-plugins.json'), JSON.stringify(registry));
     await expect(validateArtifacts(temp)).rejects.toThrow('Duplicate');
 });
+
+test('release preserves the builder, observation export and persistent editor', async () => {
+    const registry = JSON.parse(await fs.readFile('portal/bundled-plugins.json', 'utf8'));
+    for (const [id, routes] of Object.entries({
+        'orchestration-center': ['/orchestration', '/orchestration-builder'],
+        'observation-center': ['/observation', '/observation/third-party'],
+        'an-ontology': ['/an-ontology'],
+    })) {
+        const dir = 'portal/public/plugins/' + id;
+        const manifest = JSON.parse(await fs.readFile(dir + '/plugin.manifest.json', 'utf8'));
+        expect(manifest.routes.map(route => route.path)).toEqual(expect.arrayContaining(routes));
+        expect(registry.find(entry => entry.id === id).requiredRoutes).toEqual(routes);
+        if (id === 'observation-center') {
+            expect(manifest.routes.find(route => route.path === routes[1]).componentExport).toBe('ThirdPartyObservability');
+        }
+        if (id === 'an-ontology') {
+            expect(manifest.routes[0].keepMounted).toBe(true);
+            expect(manifest).toEqual(JSON.parse(await fs.readFile('integrations/an-ontology/plugin.manifest.json', 'utf8')));
+            expect(await fs.readFile(dir + '/index.js', 'utf8')).toContain('config.json');
+        }
+    }
+});
+
+test.skipIf(!bash)('rollback checks the staged site and retains both versions', async () => {
+    const site = path.join(temp, 'portal site');
+    const backup = site + '.bak-20261217083000';
+    await fs.mkdir(site);
+    await fs.writeFile(path.join(site, 'index.html'), 'current');
+    const restore = () => run('cd "$1"; source "$2/scripts/deploy-common.sh"; WEB_ROOT="$PWD/portal site"; nginx(){ return 0; }; PYTHON_BIN=python; rollback_site "$WEB_ROOT.bak-20261217083000"', temp.replaceAll('\\', '/'), process.cwd().replaceAll('\\', '/'));
+    expect(restore().status).not.toBe(0);
+    await fs.mkdir(backup);
+    await fs.writeFile(path.join(backup, 'index.html'), '<script src="/assets/index-old.js"></script>');
+    expect(restore().status).not.toBe(0);
+    expect(await fs.readFile(path.join(site, 'index.html'), 'utf8')).toBe('current');
+    await fs.mkdir(path.join(backup, 'assets'));
+    await fs.writeFile(path.join(backup, 'assets/index-old.js'), 'old');
+    const result = restore();
+    expect(result.status, result.stderr).toBe(0);
+    expect(await fs.readFile(path.join(site, 'assets/index-old.js'), 'utf8')).toBe('old');
+    expect(existsSync(backup)).toBe(true);
+    const previous = (await fs.readdir(temp)).find(item => item.startsWith('portal site.previous.'));
+    expect(await fs.readFile(path.join(temp, previous, 'index.html'), 'utf8')).toBe('current');
+}, 15000);

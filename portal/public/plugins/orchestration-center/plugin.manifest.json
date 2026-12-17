@@ -1,19 +1,35 @@
 {
   "id": "orchestration-center",
   "name": "Orchestration Center",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "menu": [
     {
       "id": "orchestration",
-      "labelKey": "orchestration-center:orchestration.title",
+      "labelKey": "orchestration-center:orchestration.title_manage",
+      "label": "Workflow Management",
       "order": 2,
-      "route": "/orchestration"
+      "route": "/orchestration",
+      "iconName": "LayoutList",
+      "group": "Orchestration Center"
+    },
+    {
+      "id": "orchestration-builder",
+      "labelKey": "orchestration-center:orchestration.title_builder",
+      "label": "Workflow Builder",
+      "order": 3,
+      "route": "/orchestration-builder",
+      "iconName": "Workflow",
+      "group": "Orchestration Center"
     }
   ],
   "routes": [
     {
       "path": "/orchestration",
       "menuId": "orchestration"
+    },
+    {
+      "path": "/orchestration-builder",
+      "menuId": "orchestration-builder"
     }
   ],
   "entry": "index.js",

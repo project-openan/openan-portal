@@ -1,8 +1,8 @@
 [
   { "id": "registry-center", "mode": "bundle", "entry": "/plugins/registry-center", "enabled": true },
-  { "id": "orchestration-center", "mode": "bundle", "entry": "/plugins/orchestration-center", "enabled": true, "requiredRoutes": ["/orchestration"] },
-  { "id": "observation-center", "mode": "bundle", "entry": "/plugins/observation-center", "enabled": true },
+  { "id": "orchestration-center", "mode": "bundle", "entry": "/plugins/orchestration-center", "enabled": true, "requiredRoutes": ["/orchestration", "/orchestration-builder"] },
+  { "id": "observation-center", "mode": "bundle", "entry": "/plugins/observation-center", "enabled": true, "requiredRoutes": ["/observation", "/observation/third-party"] },
   { "id": "virtual-showroom", "mode": "bundle", "entry": "/plugins/virtual-showroom", "enabled": true },
-  { "id": "an-ontology", "mode": "bundle", "entry": "/plugins/an-ontology", "enabled": true },
+  { "id": "an-ontology", "mode": "bundle", "entry": "/plugins/an-ontology", "enabled": true, "requiredRoutes": ["/an-ontology"] },
   { "id": "scenario-showcase", "mode": "bundle", "entry": "/plugins/scenario-showcase", "enabled": true }
 ]

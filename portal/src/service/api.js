@@ -55,7 +55,7 @@ export function getBaseUrl() {
 
 const ORCHESTRATE_BASE = () => `${getBaseUrl()}/rest/v1/orchestrate`;
 
-// ──── Shared axios instance (default: orchestrate gateway) ────
+// ──── Shared axios instance (no baseURL; callers pass full paths) ────
 
 const api = axios.create({ timeout: 120000, withCredentials: true });
 

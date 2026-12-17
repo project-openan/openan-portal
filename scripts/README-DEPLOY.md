@@ -10,10 +10,10 @@
 
 | 文件 | 说明 |
 |---|---|
-| `openan-portal-dist.tar.gz` | Portal 生产构建产物（index.html + assets/ + plugins/ + plugins.release.json + plugins.enabled） |
-| `deploy-zh.sh` | 一键部署脚本（中文提示）：复制备份 → 叠加解压 → 装 nginx 配置 → 自检 |
+| `openan-portal-dist.tar.gz` | Portal 生产构建产物（index.html + favicon.ico + assets/ + plugins/ + plugins.release.json + plugins.enabled） |
+| `deploy-zh.sh` | 一键部署脚本（中文提示）：已有目录时复制备份并打印回滚命令 → 叠加解压 → 装 nginx 配置 → 自检 |
 | `deploy-en.sh` | One-click deploy script (English output) |
-| `deploy-common.sh` | 两个语言脚本共用的参数校验、模板渲染与插件自检，必须一起上传 |
+| `deploy-common.sh` | 两个语言脚本共用的参数校验、模板渲染、回滚与插件自检，必须一起上传 |
 | `verify-release.py` | Python 3 标准库校验全部插件资产哈希及 HTTP 内容，必须一起上传 |
 | `apply-plugin-registration.sh` | 旧预构建制品的兼容注册工具，需 Python 3.9+；正常交付优先使用 JSON 清单重建 |
 | `openan-portal.nginx.conf` | nginx 配置模板（端口可参数化） |
@@ -49,23 +49,28 @@ sudo bash /tmp/openan-portal-release/deploy-en.sh    # English output
 sudo bash deploy-zh.sh /data/openan-portal-frontend 8080 8081
 ```
 
-脚本会自动：复制备份旧目录（保留旧 chunk，平滑过渡旧会话）→ **叠加**解压新版 → 生成 nginx 配置 → `nginx -t` 校验 → reload → 自检页面/主包/插件清单。
+脚本会自动：已有旧目录时复制备份并打印回滚命令（首次部署没有旧目录，跳过备份）→ **叠加**解压新版 → 生成 nginx 配置 → `nginx -t` 校验 → reload → 自检页面/主包/插件清单。
 
 ## 部署后验证
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/                      # 期望 200
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/plugins/registry-center/plugin.manifest.json   # 期望 200
-curl -s http://127.0.0.1:9003/api/orchestrate/rest/v1/orchestrate/workflows          # 期望 JSON（需编排中心后端）
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/api/orchestrate/rest/v1/orchestrate/workflows  # 未登录期望 401（已到达后端鉴权）
+# 登录后（浏览器会话 Cookie 或带 Authorization 的客户端）请求同一 URL，期望 200 JSON
 ```
 
-浏览器访问 `http://<服务器IP>:9003/`，导航包括注册中心、编排中心、观测中心、虚拟展厅、场景演示（scenario-showcase）、AN 本体，以及内置的执行中心和技能中心。独立插件必须交付对应制品；技能中心当前标注为演示数据。旧 `ontology-demo` 插件已移除，不应重新注册。
+浏览器访问 `http://<服务器IP>:9003/`，导航包括注册中心、编排中心（工作流管理 / 工作流构建）、观测中心（含第三方观测）、虚拟展厅、场景演示（scenario-showcase）、AN 本体，以及内置的执行中心和技能中心。独立插件必须交付对应制品；技能中心当前标注为演示数据。旧 `ontology-demo` 插件已移除，不应重新注册。
 
 ## 回滚
 
+部署脚本只在已有旧目录时创建 `<WEB_ROOT>.bak-<时间戳>`，并在输出中打印回滚命令：
+
 ```bash
-rm -rf /OpenA2A-T/openan-portal-frontend && cp -a /OpenA2A-T/openan-portal-frontend.bak-<时间戳> /OpenA2A-T/openan-portal-frontend && nginx -s reload
+sudo bash deploy-zh.sh --rollback /OpenA2A-T/openan-portal-frontend /OpenA2A-T/openan-portal-frontend.bak-<时间戳>
 ```
+
+回滚会先把备份复制到临时目录，校验入口和发布清单，再与当前目录切换；当前版本保留为 `<WEB_ROOT>.previous.<随机后缀>`，不删除备份，也不需要 reload nginx（仅切换静态内容，nginx 配置保持不变）。首次部署没有备份，因此不会输出回滚命令；不要手工先删除当前目录再复制备份。
 
 > 部署为**叠加式**：旧 hash 命名的 chunk 会保留在 web root，部署前打开的浏览器会话可平滑过渡；历史文件会累积，可定期清理（脚本结束时打印清理命令）。
 
@@ -78,11 +83,15 @@ npm ci
 npm run plugins:install -- registry-center=../registry-center/registry-center-web/dist-plugin orchestration-center=../orchestration-center/workflow-designer/dist-plugin
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
-# 配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl 为编辑器独立公开根 URL。
-npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+# 配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl；默认保留观测中心 1.19.5 完整插件，观测适配器为可选替代。
+npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
+# 观测中心 1.19.5 的演示任务列表需从观测组件构建复制 mock-collab-tasks.json（不入库），
+# 或设置 __OPENAN_OBS_DATA_URL__ 指向真实数据接口；第三方观测入口不依赖该文件。
 npm run build:release  # 先检查必需插件，再构建 portal/dist/
+npm run verify:release # 启动静态服务，核对六个插件的路由与 HTTP 资产
 # portal/dist/plugins.release.json 记录版本与 SHA-256；plugins.enabled 用于部署自检。
-# 将 dist 内容打包为 openan-portal-dist.tar.gz，与本目录脚本一起交付。
+tar -czf openan-portal-dist.tar.gz index.html favicon.ico assets plugins plugins.release.json plugins.enabled
+# 将 openan-portal-dist.tar.gz 与本目录脚本一起交付。
 ```
 
 > `npm run build` 只构建开发用壳层，不是完整交付验收。正式交付和 Docker 使用 `build:release`，缺少已启用插件或其资产时会失败；禁用的可选插件不参与自检。远程 bundle 仍可在运行时加载，但本地离线发布校验不替远程制品作可用性承诺。

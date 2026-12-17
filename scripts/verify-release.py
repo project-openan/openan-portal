@@ -76,6 +76,18 @@ def verify(root, base_url=None):
     return len(assets)
 
 
+def check_site(root):
+    if any(path.is_symlink() for path in root.rglob('*')):
+        raise ValueError('Symlink in backup')
+    html = (root / 'index.html').read_text(encoding='utf-8')
+    files = re.findall(r'(?:src|href)="(/assets/[^"]+|/favicon\.ico)"', html)
+    if not any(name.startswith('/assets/index-') and name.endswith('.js') for name in files):
+        raise ValueError('Missing Portal entry point')
+    for name in files:
+        if not (root / public_path(name[1:])).stat().st_size:
+            raise ValueError(f'Empty site asset: {name}')
+
+
 def main():
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8')
@@ -83,8 +95,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('web_root', type=Path)
     parser.add_argument('--url', help='Probe the same release over HTTP(S) after local validation')
+    parser.add_argument('--restore', action='store_true', help='Check a backup, including legacy sites without inventory')
+    parser.add_argument('--site', action='store_true', help='Require the Portal entry point and referenced assets')
     args = parser.parse_args()
     try:
+        if args.site or args.restore:
+            check_site(args.web_root)
+        if args.restore and not any((args.web_root / name).exists() for name in ('plugins.enabled', 'plugins.release.json')):
+            print('Verified legacy entry point only (no inventory)')
+            return 0
         count = verify(args.web_root.resolve(), args.url)
         print(f'Verified {count} release assets' + (' locally and over HTTP' if args.url else ' locally'))
     except (ValueError, OSError, TypeError, KeyError) as error:

@@ -41,7 +41,8 @@ jobs:
             console.log('measured ' + summary.total + ' lines at ' + summary.pct + '%');
           "
       - run: npm run integrations:build
-      - run: npm run build
+      - run: npm run build:release
+      - run: npm run verify:release
       - run: npx playwright install --with-deps chromium
         if: runner.os == 'Linux'
       - run: npm run test:browser

@@ -13,10 +13,10 @@ This package contains the **production build artifacts** of OpenAN Portal (the p
 
 | File | Description |
 |---|---|
-| `openan-portal-dist.tar.gz` | Portal production build (index.html + assets/ + plugins/ + plugins.release.json + plugins.enabled) |
-| `deploy-zh.sh` | One-click deploy script (Chinese output): copy-backup → overlay extract → install nginx config → self-check |
+| `openan-portal-dist.tar.gz` | Portal production build (index.html + favicon.ico + assets/ + plugins/ + plugins.release.json + plugins.enabled) |
+| `deploy-zh.sh` | One-click deploy script (Chinese output): copy backup and print rollback command when an old directory exists → overlay extract → install nginx config → self-check |
 | `deploy-en.sh` | One-click deploy script (English output) |
-| `deploy-common.sh` | Shared argument validation, template rendering and inventory-based checks; upload with both scripts |
+| `deploy-common.sh` | Shared argument validation, template rendering, rollback and inventory-based checks; upload with both scripts |
 | `verify-release.py` | Required Python standard-library verifier for all plugin asset hashes and HTTP content |
 | `apply-plugin-registration.sh` | Compatibility tool for older prebuilt packages; requires Python 3.9+ |
 | `openan-portal.nginx.conf` | nginx config template (ports parametrizable) |
@@ -52,23 +52,28 @@ sudo bash /tmp/openan-portal-release/deploy-zh.sh    # 中文提示
 sudo bash deploy-en.sh /data/openan-portal-frontend 8080 8081
 ```
 
-The script automatically: copies a backup of the old directory (keeping old chunks so open browser sessions transition smoothly) → **overlay**-extracts the new build → generates the nginx config → validates with `nginx -t` → reloads → self-checks page / main bundle / plugin manifests.
+The script automatically: copies a backup when an old directory exists and prints the rollback command (a first deployment has no backup) → **overlay**-extracts the new build → generates the nginx config → validates with `nginx -t` → reloads → self-checks page / main bundle / plugin manifests.
 
 ## Post-deployment Verification
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/                      # expect 200
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/plugins/registry-center/plugin.manifest.json   # expect 200
-curl -s http://127.0.0.1:9003/api/orchestrate/rest/v1/orchestrate/workflows          # expect JSON (needs the Orchestration backend)
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/api/orchestrate/rest/v1/orchestrate/workflows  # expect 401 without a session (the proxy reached backend auth)
+# After signing in through the Portal (or with an authenticated client), the same URL should return 200 JSON.
 ```
 
-Open `http://<server-ip>:9003/` in a browser. The default bundle plugins are Registry Center, Orchestration Center, Observation Center, Virtual Showroom, Scenario Showcase and AN Ontology; Execution Center and Skill Center are built in. Deliver every enabled artifact. Skill Center is marked as demo data. The obsolete `ontology-demo` must not be re-registered.
+Open `http://<server-ip>:9003/` in a browser. The default bundle plugins are Registry Center, Orchestration Center (Workflow Management / Workflow Builder), Observation Center (including third-party observability), Virtual Showroom, Scenario Showcase and AN Ontology; Execution Center and Skill Center are built in. Deliver every enabled artifact. Skill Center is marked as demo data. The obsolete `ontology-demo` must not be re-registered.
 
 ## Rollback
 
+The deployment script creates `<WEB_ROOT>.bak-<timestamp>` only when an old directory exists and prints the rollback command:
+
 ```bash
-rm -rf /OpenA2A-T/openan-portal-frontend && cp -a /OpenA2A-T/openan-portal-frontend.bak-<timestamp> /OpenA2A-T/openan-portal-frontend && nginx -s reload
+sudo bash deploy-en.sh --rollback /OpenA2A-T/openan-portal-frontend /OpenA2A-T/openan-portal-frontend.bak-<timestamp>
 ```
+
+Rollback first copies the backup to a temporary directory, verifies its entry point and release inventory, then switches it with the current directory. The previous version is retained as `<WEB_ROOT>.previous.<random-suffix>`, the backup is kept, and nginx is not reloaded (only static content changes; the nginx configuration stays in place). A first deployment has no backup and therefore prints no rollback command; never delete the current directory before copying the backup.
 
 > Deployment is **overlay mode**: old hash-named chunks stay in the web root so browser sessions opened before the deploy transition smoothly; stale files accumulate over time and can be cleaned periodically (the script prints the cleanup command when it finishes).
 
@@ -81,11 +86,16 @@ npm ci
 npm run plugins:install -- registry-center=../registry-center/registry-center-web/dist-plugin orchestration-center=../orchestration-center/workflow-designer/dist-plugin
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
-# Set appUrl in integrations/dist-plugin/an-ontology/config.json to the editor's public dedicated origin root.
-npm run plugins:install -- observation-center=integrations/dist-plugin/observation-center an-ontology=integrations/dist-plugin/an-ontology
+# Set appUrl in integrations/dist-plugin/an-ontology/config.json. The default delivery keeps the full observation-center 1.19.5 bundle; the observation adapter is optional.
+npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
+# The observation-center 1.19.5 demo task list needs mock-collab-tasks.json from the
+# observation component build (not tracked), or set __OPENAN_OBS_DATA_URL__ to real data;
+# third-party observability does not depend on it.
 npm run build:release  # checks required plugins first, then builds portal/dist/
+npm run verify:release # serves the build and checks all six plugin routes/assets over HTTP
 # portal/dist/plugins.release.json records versions and hashes for all assets; plugins.enabled drives the deployment self-check.
-# Package portal/dist/ as openan-portal-dist.tar.gz with the deployment scripts.
+tar -czf openan-portal-dist.tar.gz index.html favicon.ico assets plugins plugins.release.json plugins.enabled
+# Package openan-portal-dist.tar.gz with the deployment scripts.
 ```
 
 `npm run build` builds the shell, not a complete release. Release and Docker builds require every enabled bundle (six by default); missing artifacts fail rather than silently disabling a plugin. For a reduced delivery, explicitly edit the JSON registry and rebuild. Remote runtime bundles need separate delivery verification.

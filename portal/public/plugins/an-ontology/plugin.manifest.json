@@ -1,20 +1,22 @@
 {
   "id": "an-ontology",
   "name": "AN Ontology",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "menu": [
     {
       "id": "an-ontology",
       "labelKey": "an-ontology:nav.title",
       "order": 9,
       "route": "/an-ontology",
-      "group": "AN Ontology"
+      "group": "AN Ontology",
+      "label": "AN Ontology"
     }
   ],
   "routes": [
     {
       "path": "/an-ontology",
-      "menuId": "an-ontology"
+      "menuId": "an-ontology",
+      "keepMounted": true
     }
   ],
   "entry": "index.js",

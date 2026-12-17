@@ -35,6 +35,14 @@ PORT1="${2:-9003}"
 PORT2="${3:-3003}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "$SCRIPT_DIR/deploy-common.sh"
+if [[ "${1:-}" == --rollback ]]; then
+    [[ $# == 3 && ! -L "$2" ]] || exit 2
+    WEB_ROOT="$2"
+    PORT1=9003 PORT2=3003
+    validate_deploy_args
+    rollback_site "$3"
+    exit 0
+fi
 validate_deploy_args
 TARBALL="$SCRIPT_DIR/openan-portal-dist.tar.gz"
 NGINX_CONF_SRC="$SCRIPT_DIR/openan-portal.nginx.conf"
@@ -49,7 +57,9 @@ echo "== 1/5 备份旧目录 =="
 OVERLAY=0
 if [ -d "$WEB_ROOT" ]; then
     OVERLAY=1
-    cp -a "$WEB_ROOT" "$BACKUP"
+    [[ ! -e "$BACKUP" && ! -L "$BACKUP" ]] || exit 1
+    cp -a -- "$WEB_ROOT" "$BACKUP"
+    printf 'bash %q --rollback %q %q\n' "$SCRIPT_DIR/deploy-zh.sh" "$WEB_ROOT" "$BACKUP"
     echo "   旧目录已复制备份至: $BACKUP"
 else
     echo "   无旧部署，跳过备份"
@@ -106,5 +116,4 @@ if [ "$FAIL" = "0" ]; then
 else
     echo "⚠️ 部署完成，但部分自检未通过，请检查上方输出。"
 fi
-echo "回滚方式: rm -rf $WEB_ROOT && cp -a $BACKUP $WEB_ROOT && nginx -s reload"
 [ "$FAIL" = "0" ]

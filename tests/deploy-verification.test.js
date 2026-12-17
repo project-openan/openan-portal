@@ -38,6 +38,10 @@ beforeEach(async () => {
     }
     await fs.writeFile(path.join(root, 'plugins.enabled'), 'healthy\n');
     await fs.writeFile(path.join(root, 'plugins.release.json'), JSON.stringify([{ id: 'healthy', version: '1', sha256: hashes }]));
+    await fs.writeFile(path.join(root, 'index.html'), '<script src="/assets/index-test.js"></script><link rel="icon" href="/favicon.ico">');
+    await fs.mkdir(path.join(root, 'assets'), { recursive: true });
+    await fs.writeFile(path.join(root, 'assets/index-test.js'), 'window.portal=function(){};');
+    await fs.writeFile(path.join(root, 'favicon.ico'), 'icon');
 });
 afterEach(async () => {
     expect(path.dirname(root)).toBe(os.tmpdir()); expect(path.basename(root)).toMatch(/^portal-release-check-/);
