@@ -30,12 +30,12 @@ Portal 的 bundled 配置为编排插件声明 `requiredRoutes`（当前清单�
 |---|---|---|
 | `orchestration-center` | v0.5.0，`/orchestration` 与 `/orchestration-builder` | 与 `workflow-designer` v0.5.0 对齐；保留管理页与构建页两个入口 |
 | `an-ontology` | v1.1.0，`/an-ontology`，`keepMounted: true`，读取 `config.json` | 由 `integrations/an-ontology` v1.1.0 重建；未配置 `appUrl` 时明确报错，不再请求 `/an-ontology-app/` 占位页 |
-| `observation-center` | v1.19.5，`/observation` 与 `/observation/third-party`（`ThirdPartyObservability`） | 保留现有完整插件；`integrations/observation-center` v0.1.0 仅为可选替代，默认不安装，避免丢失第三方观测入口 |
+| `observation-center` | v1.22.3（observation-center v1.0.0 发布对应的插件版本），`/observation` 与 `/observation/third-party`（`ThirdPartyObservability`） | 保留现有完整插件；`integrations/observation-center` v0.1.0 仅为可选替代，默认不安装，避免丢失第三方观测入口 |
 | 其余 | `registry-center` v0.3.0、`virtual-showroom` v1.1.0、`scenario-showcase` v0.1.0 | 按各自组件仓制品交付 |
 
 `requiredRoutes` 在 `portal/bundled-plugins.json` 中声明；`npm run plugins:validate` / `build:release`、运行加载以及 CI 的 `verify:release` 都会拒绝缺少声明路由的旧制品。默认构建与按本文重装使用同一份启用清单；若明确裁剪插件或替换观测适配器，须同步修改 `bundled-plugins.json`、发布说明与 FIT 用例，不能只替换目录。
 
-观测插件 1.19.5 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
+观测插件 1.22.3 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
 
 ## 构建与更新
 
@@ -44,7 +44,7 @@ Portal 的 bundled 配置为编排插件声明 `requiredRoutes`（当前清单�
 ```powershell
 npm run plugins:install -- registry-center=E:/Project/registry-center/registry-center-web/dist-plugin orchestration-center=E:/Project/orchestration-center/workflow-designer/dist-plugin virtual-showroom=E:/Project/openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
-# 在部署制品目录配置 an-ontology 的 config.json（默认保留观测中心 1.19.5 完整插件；其适配器为可选替代）。
+# 在部署制品目录配置 an-ontology 的 config.json（默认保留观测中心 1.22.3 完整插件；其适配器为可选替代）。
 npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 npm test
 npm run lint -- --quiet

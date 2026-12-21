@@ -27,7 +27,7 @@ Registry plugin 0.3.0 supports agent registration and operation logs. Creating u
 
 Guest browsing is off by default. Set `auth.guest.allowed=true` in the center's `etc/conf/server.properties` and restart only where anonymous access to internal data is acceptable. This enables anonymous reads on supported internal endpoints even before a visitor selects guest mode. Writes, execution, dispatch and administrator actions still require authorization.
 
-The release build preserves the component's `portal/public/plugins/observation-center/mock-collab-tasks.json` for observation plugin 1.19.5. If absent, the build supplies one synthetic task labelled `[Demo]` and hashes the file in the release inventory. For live data, set `window.__OPENAN_OBS_DATA_URL__` to a compatible task feed before loading the plugin.
+The release build preserves the component's `portal/public/plugins/observation-center/mock-collab-tasks.json` for observation plugin 1.22.3. If absent, the build supplies one synthetic task labelled `[Demo]` and hashes the file in the release inventory. For live data, set `window.__OPENAN_OBS_DATA_URL__` to a compatible task feed before loading the plugin.
 
 ## Quick start
 
@@ -273,7 +273,7 @@ npm run plugins:install -- orchestration-center=../orchestration-center/workflow
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
 # Configure integrations/dist-plugin/an-ontology/config.json before installing the AN ontology adapter.
-# The default delivery keeps the full observation-center 1.19.5 bundle; the
+# The default delivery keeps the full observation-center 1.22.3 bundle; the
 # integrations/observation-center adapter is optional and would replace it.
 npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 npm run plugins:validate

@@ -1,7 +1,7 @@
 {
   "id": "observation-center",
   "name": "Observation Center",
-  "version": "1.19.5",
+  "version": "1.22.3",
   "menu": [
     {
       "id": "metrics-observation",
@@ -34,3 +34,4 @@
   "entry": "index.js",
   "css": "index.css"
 }
+

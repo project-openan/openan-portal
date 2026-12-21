@@ -194,10 +194,9 @@ test('reset instructions match the server clearing the forced change flag', asyn
 });
 
 test('a clean release has a demo without replacing supplied observation data', async () => {
-    const { directory, manifest } = await artifact('observation-center');
+    const { directory, manifest } = await artifact('observation-center', ['/observation', '/observation/third-party']);
     const entry = { id: manifest.id, entry: '/plugins/observation-center' };
     await fs.writeFile(path.join(temp, 'portal/bundled-plugins.json'), JSON.stringify([entry]));
-    await fs.writeFile(path.join(directory, 'plugin.manifest.json'), JSON.stringify({ ...manifest, version: '1.19.5' }));
     const file = path.join(directory, 'mock-collab-tasks.json');
     await prepareObservationDemo(temp);
     expect(JSON.parse(await fs.readFile(file, 'utf8')).tasks[0].title).toMatch(/Demo/);
@@ -205,4 +204,11 @@ test('a clean release has a demo without replacing supplied observation data', a
     await fs.writeFile(file, 'custom data');
     await prepareObservationDemo(temp);
     expect(await fs.readFile(file, 'utf8')).toBe('custom data');
+});
+
+test('an observation adapter without the third-party page gets no full-bundle demo', async () => {
+    const { directory, manifest } = await artifact('observation-center');
+    await fs.writeFile(path.join(temp, 'portal/bundled-plugins.json'), JSON.stringify([{ id: manifest.id, entry: '/plugins/observation-center' }]));
+    await prepareObservationDemo(temp);
+    expect(existsSync(path.join(directory, 'mock-collab-tasks.json'))).toBe(false);
 });

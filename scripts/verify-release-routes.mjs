@@ -141,7 +141,7 @@ try {
             assert(entry.bytes.toString('utf8').includes('config.json'), 'an-ontology does not read config.json');
         }
         if (id === 'observation-center') {
-            if (manifest.version === '1.19.5') {
+            if (manifest.routes.some(route => route.path === '/observation/third-party')) {
                 const file = 'mock-collab-tasks.json';
                 assert(record.sha256[file], 'observation task data missing from inventory');
                 const data = await fetchOk(base, '/plugins/observation-center/' + file, 'json');
