@@ -12,7 +12,7 @@
 
 默认关闭访客浏览。仅当部署方允许匿名读取内部业务数据时，才在编排中心的 `etc/conf/server.properties` 设置 `auth.guest.allowed=true` 并重启。该开关会允许匿名读取部分内部接口，即使用户没有点击访客入口。写入、执行、派发及管理员操作仍需授权。
 
-观测插件 1.19.5 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
+观测插件 1.22.3 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
 
 ## 包内容
 
@@ -91,7 +91,7 @@ npm ci
 npm run plugins:install -- registry-center=../registry-center/registry-center-web/dist-plugin orchestration-center=../orchestration-center/workflow-designer/dist-plugin
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
-# 配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl；默认保留观测中心 1.19.5 完整插件，观测适配器为可选替代。
+# 配置 integrations/dist-plugin/an-ontology/config.json 的 appUrl；默认保留观测中心 1.22.3 完整插件，观测适配器为可选替代。
 npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 npm run build:release  # 先检查必需插件，再构建 portal/dist/
 npm run verify:release # 启动静态服务，核对六个插件的路由与 HTTP 资产

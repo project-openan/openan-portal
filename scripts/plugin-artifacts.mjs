@@ -95,8 +95,10 @@ export async function validateArtifacts(root = workspace) {
     return records;
 }
 
-// Supply one clearly labelled example for the bundled 1.19.5 viewer only.
-// The component's own dataset always wins, including on subsequent builds.
+// Supply one clearly labelled example for a full observation-center bundle when
+// the component did not ship its own dataset. The component's own dataset always
+// wins, including on subsequent builds. The full bundle is recognized by its
+// third-party observability route; the optional observation adapter lacks it.
 export async function prepareObservationDemo(root = workspace) {
     const relative = 'portal/public/plugins/observation-center';
     const directory = path.join(root, relative);
@@ -106,7 +108,7 @@ export async function prepareObservationDemo(root = workspace) {
     const filename = 'mock-collab-tasks.json';
     await assertNoSymlinks(root, relative + '/' + filename);
     const manifest = JSON.parse(await fs.readFile(path.join(directory, 'plugin.manifest.json'), 'utf8'));
-    if (manifest.version !== '1.19.5') return;
+    if (!manifest.routes?.some(route => route.path === '/observation/third-party')) return;
     const task = {
         title: '[Demo] Network diagnosis', taskId: 'demo-diagnosis', runId: 'demo-run',
         taskType: 'fault-diagnosis', extension: 'task-t', status: 'success',

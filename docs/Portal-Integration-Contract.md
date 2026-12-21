@@ -26,7 +26,7 @@
 
 `portal/bundled-plugins.json` 是唯一 bundle 启用清单。当前默认启用注册中心、编排中心、观测中心、虚拟展厅、场景演示（scenario-showcase）和 AN 本体六个独立插件，旧 `ontology-demo` 已移除。修改启用状态或远程 entry 不再编辑另一份 JS 列表。源码插件方面：执行中心（`execution-center`）与技能中心（`skill-center`，演示数据）在 `plugins/plugin-overrides.json` 中启用；编排中心源码插件已由 bundle 取代而禁用；`hello-portal` 默认禁用。
 
-注册中心、编排中心、虚拟展厅和场景展示在来源项目中构建；观测中心默认使用入库的 v1.19.5 完整插件；AN 本体的薄适配器由本仓 `integrations/` 独立构建并作为默认交付，不复制组件后端或原生编辑器源码；`integrations/observation-center` v0.1.0 仅为可选替代，安装会覆盖完整观测插件并缺少 `/observation/third-party`：
+注册中心、编排中心、虚拟展厅和场景展示在来源项目中构建；观测中心默认使用入库的 v1.22.3 完整插件；AN 本体的薄适配器由本仓 `integrations/` 独立构建并作为默认交付，不复制组件后端或原生编辑器源码；`integrations/observation-center` v0.1.0 仅为可选替代，安装会覆盖完整观测插件并缺少 `/observation/third-party`：
 
 ```bash
 npm ci

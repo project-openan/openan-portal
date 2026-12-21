@@ -10,7 +10,7 @@ npm ci
 npm run integrations:build
 # Configure integrations/dist-plugin/an-ontology/config.json before installing:
 # { "appUrl": "https://ontology.example.org/" }
-# The default delivery keeps the committed observation-center 1.19.5 plugin;
+# The default delivery keeps the committed observation-center 1.22.3 plugin;
 # the observation adapter below is an optional replacement, not installed by default.
 # Optional native demo UI: integrations/dist-plugin/observation-center/config.json
 # { "appUrl": "https://observation-demo.example.org/" }
@@ -25,7 +25,7 @@ Installing into `portal/public/plugins` copies the sidecar too. Configure before
 `build:release` so the published inventory hashes the final config. After any
 post-deployment configuration edit, regenerate the release inventory and rebuild.
 
-The default delivery keeps the committed `observation-center` v1.19.5 bundle
+The default delivery keeps the committed `observation-center` v1.22.3 bundle
 from its component repository, alongside `registry-center`, `orchestration-center`,
 `virtual-showroom` and `scenario-showcase`. Only the AN ontology adapter is
 installed from `integrations/` by default; the observation adapter is an optional
@@ -38,7 +38,7 @@ adapter builds. Installing an adapter replaces the matching directory under
 `portal/public/plugins/`, including its version and routes. The committed
 `an-ontology` v1.1.0 matches this source (`/an-ontology`, `keepMounted: true`,
 `config.json`); installing the observation adapter would replace the full
-v1.19.5 plugin and fail the `/observation/third-party` required route unless the
+v1.22.3 plugin and fail the `/observation/third-party` required route unless the
 release registry and documentation are changed explicitly.
 
 ## Observation / 观测
@@ -72,7 +72,7 @@ The optional `observation-center/config.json` points to the component's original
 real service view. Replay data is explicitly labelled demo data. It is not
 evidence that a real agent execution or telemetry pipeline succeeded. The URL
 policy is the same origin-root/HTTPS policy described below for the editor.
-The committed observation-center v1.19.5 bundle is the default delivery; this
+The committed observation-center v1.22.3 bundle is the default delivery; this
 adapter is only for an explicit replacement and does not include the
 third-party observability entry.
 

@@ -82,7 +82,7 @@ npm run plugins:install -- orchestration-center=../orchestration-center/workflow
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 ```
 
-AN 本体的薄适配器由本仓 `integrations/` 构建；观测中心默认保留入库的 v1.19.5 完整插件，`integrations/observation-center` 仅为可选替代（安装会覆盖完整插件并缺少 `/observation/third-party`）：
+AN 本体的薄适配器由本仓 `integrations/` 构建；观测中心默认保留入库的 v1.22.3 完整插件，`integrations/observation-center` 仅为可选替代（安装会覆盖完整插件并缺少 `/observation/third-party`）：
 
 ```bash
 npm run integrations:build
@@ -92,7 +92,7 @@ npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 
 `plugins:install` 校验 manifest、必需文件、UMD 全局变量和文件类型，拒绝隐藏文件、私钥、符号链接，并复制整个发布目录（含 `cards.json`、图片、`config.json` 等附属资源）。`scenario-showcase` 产物由组件仓发布或 `plugin-sync` 工作流同步，不再单独手工构建。
 
-观测插件 1.19.5 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
+观测插件 1.22.3 在发布构建时优先保留组件提供的 `portal/public/plugins/observation-center/mock-collab-tasks.json`。文件缺失时构建工具会生成一条带有 `[Demo]` 标记的示例任务，并将文件哈希写入发布清单。示例仅供页面演示。接入真实数据时，在加载插件前将 `window.__OPENAN_OBS_DATA_URL__` 指向兼容的任务数据接口。
 
 ### 3.3 发布构建
 
@@ -218,7 +218,7 @@ python3 scripts/verify-release.py portal/dist --url https://portal.example.org
 - `npm test`、`npm run verify:release` 与 `npm run test:browser` 验证壳层、源码插件、适配器、六插件发布路由/资产与受控 HTTP fixture；不替代真实业务后端、真实身份/TLS 配置和真实 Agent 执行的端到端验收。
 - 观测适配器与 AN 本体编辑器目前没有与 Portal 共用的后端鉴权协议。Portal 登录不是它们的服务端访问控制；生产环境须由受控网关/网络 ACL 保护，并为编辑器配置 `frame-ancestors`。不要把 Portal cookie/token 拼入 iframe URL。
 - 技能中心当前使用样例数据，不能据此判断技能库服务已实现；观测原生回放使用演示数据，实时监控须单独验证真实服务。
-- 默认交付固定为：编排中心 v0.5.0（含 `/orchestration-builder`）、观测中心 v1.19.5（含 `/observation/third-party`）、AN 本体 v1.1.0（`/an-ontology`，读取 `config.json`）；组件升级后须按 [组件原生页面契约](./Component-Parity.md) 重新构建并安装，再执行 `build:release` 与 `verify:release`。`integrations/observation-center` v0.1.0 是可选替代，默认不要安装。
+- 默认交付固定为：编排中心 v0.5.0（含 `/orchestration-builder`）、观测中心 v1.22.3（observation-center v1.0.0；含 `/observation/third-party`）、AN 本体 v1.1.0（`/an-ontology`，读取 `config.json`）；组件升级后须按 [组件原生页面契约](./Component-Parity.md) 重新构建并安装，再执行 `build:release` 与 `verify:release`。`integrations/observation-center` v0.1.0 是可选替代，默认不要安装。
 
 ---
 
