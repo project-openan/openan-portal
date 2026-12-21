@@ -19,7 +19,8 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Simulate } from 'react-dom/test-utils';
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
-vi.mock('@openan/shared-workflow', () => ({ UnifiedWorkflow: () => null, transformWorkflowToReactFlow: () => ({ nodes: [], edges: [] }) }));
+vi.mock('@openan/shared-workflow', () => ({ UnifiedWorkflow: ({ nodes }) => nodes[0]?.label ?? null,
+    transformWorkflowToReactFlow: snapshot => ({ nodes: [{ label: snapshot?.label }], edges: [] }) }));
 vi.mock('../plugins/execution-center/src/execution_statistics/index.jsx', () => ({ default: () => null }));
 import ExecutionCenter from '../plugins/execution-center/src/index.jsx';
 import { PortalProvider } from '@openan/portal-sdk';
@@ -27,7 +28,7 @@ import { createApi } from '../portal/src/service/api.js';
 import i18n, { registerPluginI18n } from '../portal/src/i18n/index.js';
 import executionEn from '../plugins/execution-center/src/locales/en.json';
 
-let node, root, streams;
+let node, root, streams, api;
 const flush = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
 const click = async button => { expect(button).toBeTruthy(); await act(async () => Simulate.click(button)); await flush(); };
 beforeEach(async () => {
@@ -35,7 +36,7 @@ beforeEach(async () => {
     vi.stubGlobal('EventSource', class {
         constructor(url) { this.url = url; this.close = vi.fn(); streams.push(this); }
     });
-    const api = createApi('/api/orchestrate');
+    api = createApi('/api/orchestrate');
     api.get = vi.fn(async url => ({ status: 'success', data: url.endsWith('/agent-cards') ? [{ name: 'workbench' }] : [] }));
     api.post = vi.fn(async () => ({ status: 'success', data: [{ workflow_id: 'workflow/with space', name: 'Synthetic Workflow', tags: [] }] }));
     registerPluginI18n('execution-center', { en: executionEn }); await i18n.changeLanguage('en');
@@ -71,4 +72,19 @@ test('disconnect closes once, preserves failure in the timeline and never create
     await start('dispatch'); await act(async () => streams[0].onerror()); await flush();
     expect(streams[0].close).toHaveBeenCalledOnce(); expect(streams).toHaveLength(1);
     expect(node.textContent).toContain('automatic retry is disabled');
+});
+
+test('a delayed template cannot overwrite a running snapshot', async () => {
+    let finish;
+    const detail = new Promise(resolve => { finish = resolve; });
+    const get = api.get.getMockImplementation();
+    api.get.mockImplementation(url => url.includes('/workflows/') ? detail : get(url));
+    await start('execute');
+    expect(api.get.mock.calls.some(([url]) => url.includes('/workflows/'))).toBe(true);
+    const update = { type: 'psop_update', data: { psop: { label: 'Live snapshot' } } };
+    await act(async () => streams[0].onmessage({ data: JSON.stringify(update) }));
+    expect(node.textContent).toContain('Live snapshot');
+    await act(async () => finish({ status: 'success', data: { label: 'Stale snapshot' } }));
+    expect(node.textContent).toContain('Live snapshot');
+    expect(node.textContent).not.toContain('Stale snapshot');
 });

@@ -569,6 +569,7 @@ const ExecutionCenter = () => {
     }, [autoScroll]);
 
     useEffect(() => {
+        let obsolete = false;
         if (psopStatus) {
             const { nodes: n, edges: e } = transformWorkflowToReactFlow(psopStatus);
             setNodes(n);
@@ -577,7 +578,7 @@ const ExecutionCenter = () => {
             (async () => {
                 try {
                     const res = await getWorkflowById(selectedId);
-                    if (res.status === 'success') {
+                    if (!obsolete && res.status === 'success') {
                         const { nodes: n, edges: e } = transformWorkflowToReactFlow(res.data);
                         setNodes(n);
                         setEdges(e);
@@ -587,6 +588,7 @@ const ExecutionCenter = () => {
                 }
             })();
         }
+        return () => { obsolete = true; };
     }, [psopStatus, selectedId]);
 
     // Stop execution

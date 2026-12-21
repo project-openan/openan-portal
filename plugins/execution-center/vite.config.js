@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Huawei Technologies Co., Ltd.
 // SPDX-License-Identifier: Apache-2.0
 import { defineConfig } from 'vite';
+import tailwindcss from 'tailwindcss';
 import react from '@vitejs/plugin-react';
 import { federation } from '@module-federation/vite';
 import path from 'path';
@@ -8,6 +9,15 @@ import path from 'path';
 const root = import.meta.dirname;
 
 export default defineConfig({
+    css: {
+        postcss: {
+            plugins: [tailwindcss({
+                darkMode: 'class',
+                content: ['src', '../../packages/shared-workflow/src', '../../packages/portal-sdk/src']
+                    .map(dir => path.resolve(root, dir).replaceAll('\\', '/') + '/**/*.{js,jsx}'),
+            })],
+        },
+    },
     server: {
         port: 5102,
         cors: true,
