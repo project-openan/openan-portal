@@ -253,61 +253,29 @@ const FlowInner = ({
             });
         });
 
-        const sourceOutgoingStats = new Map();
-        viewEdges.forEach(edge => {
-            const targetNode = nodeMap.get(edge.target);
-            if (!targetNode) return;
-            if (!sourceOutgoingStats.has(edge.source)) {
-                sourceOutgoingStats.set(edge.source, { hasExecutedChild: false });
-            }
-            const stats = sourceOutgoingStats.get(edge.source);
-            if (['executed', 'success'].includes(targetNode.status) && targetNode.type !== 'endNode') {
-                stats.hasExecutedChild = true;
-            }
-        });
+        const continuing = new Set(viewEdges.filter(edge => {
+            const target = nodeMap.get(edge.target);
+            return target && target.type !== 'endNode' && edge.target !== 'END_OF_WORKFLOW'
+                && normalizeStatus(target.status) !== BACKEND_STATUS.PENDING;
+        }).map(edge => edge.source));
 
         return viewEdges.map(edge => {
             const sourceNode = nodeMap.get(edge.source);
             const targetNode = nodeMap.get(edge.target);
-            const sourceStats = sourceOutgoingStats.get(edge.source);
 
-            if (!sourceNode || !targetNode) {
-                if (edge.target === 'END_OF_WORKFLOW' && sourceNode && ['executed', 'success'].includes(sourceNode.status)) {
-                    return {
-                        ...edge,
-                        type: 'custom',
-                        animated: true,
-                        style: { ...edge.style, stroke: themeClasses.activeEdgeColor, strokeWidth: 3, opacity: 1 },
-                        markerEnd: { type: MarkerType.ArrowClosed, color: themeClasses.activeEdgeColor },
-                        zIndex: 10,
-                    };
-                }
-                return {
-                ...edge,
-                type: 'custom',
-                style: { ...edge.style, stroke: themeClasses.inactiveEdgeColor, strokeWidth: 2, opacity: 0.5 },
-                markerEnd: { type: MarkerType.ArrowClosed, color: themeClasses.inactiveEdgeColor }
-                };
-            }
-
-            const isSourcePassed = ['executed', 'current', 'success', 'running'].includes(sourceNode.status) || sourceNode.type === 'startNode' || sourceNode.id === 'START_NODE';
-            const isTargetActive = ['executed', 'current', 'success', 'running', 'failed'].includes(targetNode.status);
-            let isActive = isSourcePassed && isTargetActive;
-
-            if (isActive && (targetNode.type === 'endNode' || targetNode.id === 'END_OF_WORKFLOW' || ['current', 'running'].includes(targetNode.status))) {
-                if (sourceStats && sourceStats.hasExecutedChild) isActive = false;
-            }
-
-            if (!isActive && edge.target === 'END_OF_WORKFLOW' && ['executed', 'success'].includes(sourceNode.status)) {
-                isActive = true;
-            }
+            const sourcePassed = sourceNode?.type === 'startNode'
+                || ['executed', 'success'].includes(sourceNode?.status);
+            const targetRunning = ['current', 'running'].includes(targetNode?.status);
+            const targetReached = targetRunning || ['executed', 'success', 'failed', 'cancelled'].includes(targetNode?.status);
+            const isEnd = targetNode?.type === 'endNode' || edge.target === 'END_OF_WORKFLOW';
+            const isActive = sourcePassed && (isEnd ? !continuing.has(edge.source) : targetReached);
 
             return {
                 ...edge,
                 type: 'custom',
                 label: edge.label || null,
                 data: { ...edge.data, condition: edge.data?.condition || edge.label || '' },
-                animated: true,
+                animated: isActive && targetRunning,
                 style: {
                     ...edge.style,
                     stroke: isActive ? themeClasses.activeEdgeColor : themeClasses.inactiveEdgeColor,

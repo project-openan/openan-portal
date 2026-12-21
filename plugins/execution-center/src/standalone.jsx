@@ -2,6 +2,7 @@
 // All Rights Reserved.
 //
 // SPDX-License-Identifier: Apache-2.0
+import './standalone.css';
 import { createRoot } from 'react-dom/client';
 import { MockPortal } from '@openan/portal-sdk/standalone';
 import { createInstance } from 'i18next';
