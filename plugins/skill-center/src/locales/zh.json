@@ -21,6 +21,7 @@
         "status_archived": "已归档",
         "risk_low": "低风险",
         "risk_medium": "中风险",
-        "risk_high": "高风险"
+    "risk_high": "高风险",
+    "loading": "正在加载技能中心"
     }
 }

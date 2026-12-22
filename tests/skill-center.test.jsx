@@ -11,10 +11,16 @@
  * switches with postMessage({ type: 'openan-lang' }). The mount URL can be
  * overridden per environment through window.__OPENAN_SKILLHUB_APP_URL__.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import SkillCenter from '../plugins/skill-center/src/index.jsx';
-import i18n from '../portal/src/i18n/index.js';
+import i18n, { registerPluginI18n } from '../portal/src/i18n/index.js';
+import skillEn from '../plugins/skill-center/src/locales/en.json';
+import skillZh from '../plugins/skill-center/src/locales/zh.json';
+
+beforeAll(() => {
+    registerPluginI18n('skill-center', { en: skillEn, zh: skillZh });
+});
 
 afterEach(async () => {
     cleanup();

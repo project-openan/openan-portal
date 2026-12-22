@@ -41,6 +41,7 @@
     "title": "User Management",
     "subtitle": "Manage portal accounts: creation, roles and passwords",
     "refresh": "Refresh",
+    "load_error": "Failed to load users",
     "username": "Username",
     "password": "Password",
     "role": "Role",

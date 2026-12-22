@@ -43,9 +43,10 @@ const getAgentTheme = (agentName) => {
 };
 
 const StepTypeIcon = ({ isAnySuccess, isSelfLoop, isDark }) => {
+    const { t } = useTranslation();
     if (isSelfLoop) {
         return (
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="flex-shrink-0" title="SelfLoop: task handled locally, no A2A-T dispatch">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="flex-shrink-0" title={t('workflow.stepType.selfLoopHint')}>
                 <path d="M7 1 A6 6 0 1 1 1 7" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
                 <path d="M5.5 0 L7 1.5 L5.5 3" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -53,7 +54,7 @@ const StepTypeIcon = ({ isAnySuccess, isSelfLoop, isDark }) => {
     }
     if (isAnySuccess) {
         return (
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="flex-shrink-0" title="AnySuccess: step succeeds if any subtask succeeds">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="flex-shrink-0" title={t('workflow.stepType.anySuccessHint')}>
                 <circle cx="7" cy="2.5" r="2" fill="currentColor" opacity="0.85" />
                 <line x1="7" y1="4.5" x2="3" y2="12" stroke="currentColor" strokeWidth="1.2" opacity="0.25" strokeLinecap="round" />
                 <line x1="7" y1="4.5" x2="11" y2="12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -61,7 +62,7 @@ const StepTypeIcon = ({ isAnySuccess, isSelfLoop, isDark }) => {
         );
     }
     return (
-        <svg width="12" height="14" viewBox="0 0 12 14" fill="none" className="flex-shrink-0" title="AllSuccess: step succeeds only if all subtasks succeed">
+        <svg width="12" height="14" viewBox="0 0 12 14" fill="none" className="flex-shrink-0" title={t('workflow.stepType.allSuccessHint')}>
             <rect x="4.5" y="1" width="3" height="2.5" rx="1.2" fill="currentColor" opacity="0.35" />
             <rect x="3.5" y="5.75" width="5" height="2.5" rx="1.2" fill="currentColor" opacity="0.6" />
             <rect x="2" y="10.5" width="8" height="2.5" rx="1.2" fill="currentColor" />

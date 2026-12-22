@@ -6,7 +6,13 @@
     "sidebar": {
       "title": "Agent Library",
       "defaultTask": "Execute {{name}} task",
-      "searchPlaceholder": "Search agents..."
+      "searchPlaceholder": "Search agents...",
+      "noDescription": "No description provided for this agent."
+    },
+    "stepType": {
+      "selfLoopHint": "SelfLoop: task handled locally, no A2A-T dispatch",
+      "anySuccessHint": "AnySuccess: step succeeds if any subtask succeeds",
+      "allSuccessHint": "AllSuccess: step succeeds only if all subtasks succeed"
     },
     "toolbar": {
       "back": "Back",
@@ -108,5 +114,8 @@
     "no_subtasks": "No subtasks configured",
     "allSuccess": "AllSuccess",
     "anySuccess": "AnySuccess"
+  },
+  "error": {
+    "parse_failed": "Failed to parse workflow data"
   }
 }

@@ -269,7 +269,7 @@ function PortalShell({ pluginsConfig }) {
     const renderPage = route => (
         <PortalProvider value={{...portalCtx, api: pluginApis.get(route.pluginId)}}>
             <ErrorBoundary key={`${route.pluginId}:${route.path}`}>
-                <Suspense fallback={<div className="h-full flex items-center justify-center text-zinc-400 text-sm animate-pulse">Loading...</div>}>
+                <Suspense fallback={<div className="h-full flex items-center justify-center text-zinc-400 text-sm animate-pulse">{t('common.loading')}</div>}>
                     <route.Component />
                 </Suspense>
             </ErrorBoundary>

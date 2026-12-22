@@ -41,6 +41,7 @@
     "title": "用户管理",
     "subtitle": "管理门户账号：创建、角色与密码",
     "refresh": "刷新",
+    "load_error": "加载用户列表失败",
     "username": "用户名",
     "password": "密码",
     "role": "角色",

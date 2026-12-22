@@ -21,6 +21,7 @@
         "status_archived": "Archived",
         "risk_low": "Low Risk",
         "risk_medium": "Medium Risk",
-        "risk_high": "High Risk"
+    "risk_high": "High Risk",
+    "loading": "LOADING SKILL CENTER"
     }
 }

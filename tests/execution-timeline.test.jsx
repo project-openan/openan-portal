@@ -13,11 +13,12 @@
  * interactions. These tests feed event streams and assert the resulting
  * timeline, not the internal grouping structure.
  */
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ExecutionTimeline from '../plugins/execution-center/src/timeline/index.jsx';
-import i18n from '../portal/src/i18n/index.js';
+import i18n, { registerPluginI18n } from '../portal/src/i18n/index.js';
+import executionEn from '../plugins/execution-center/src/locales/en.json';
 
 const FENCE = '```';
 const MD = [
@@ -49,6 +50,10 @@ const renderTimeline = (events, props = {}) => render(
     <ExecutionTimeline events={events} isDark={false} isRunning={props.isRunning ?? false} />
 );
 
+beforeAll(() => {
+    registerPluginI18n('execution-center', { en: executionEn });
+});
+
 beforeEach(async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     await i18n.changeLanguage('en');
@@ -57,8 +62,8 @@ afterEach(cleanup);
 
 test('an empty event stream renders the idle placeholder', () => {
     renderTimeline([]);
-    expect(screen.getByText('等待执行')).toBeTruthy();
-    expect(screen.getByText('执行工作流后将在此显示进度')).toBeTruthy();
+    expect(screen.getByText('Waiting to execute')).toBeTruthy();
+    expect(screen.getByText('Execution progress will be shown here after a workflow runs')).toBeTruthy();
 });
 
 describe('step grouping and status', () => {
@@ -72,8 +77,8 @@ describe('step grouping and status', () => {
 
         expect(screen.getByText('Alpha Flow')).toBeTruthy();
         // completed steps hide their body until expanded
-        expect(screen.queryByText('1 次交互')).toBeNull();
-        expect(screen.getByText('执行中')).toBeTruthy();
+        expect(screen.queryByText('1 interactions')).toBeNull();
+        expect(screen.getByText('Running')).toBeTruthy();
     });
 
     test('events without a step are attributed through the agent → step mapping', async () => {
@@ -123,9 +128,9 @@ describe('workflow header and progress', () => {
         ]);
 
         const text = container.textContent;
-        expect(text).toContain('已完成');
-        expect(text).toContain('2/3 步骤');
-        expect(text).toContain('(1 失败)');
+        expect(text).toContain('Completed');
+        expect(text).toContain('2/3 steps');
+        expect(text).toContain('(1 failed)');
         expect(text).toContain('3m 20s');
         // progress bar width follows the completed/total ratio
         expect(container.querySelector('[style*="66.6"]')).toBeTruthy();
@@ -137,8 +142,8 @@ describe('workflow header and progress', () => {
             { type: 'cancelled', timestamp: 1010, data: {} },
         ]);
 
-        expect(container.textContent).toContain('已取消');
-        expect(container.textContent).not.toContain('已完成');
+        expect(container.textContent).toContain('Cancelled');
+        expect(container.textContent).not.toContain('Completed');
     });
 
     test('a dispatch error marks the workflow failed', () => {
@@ -147,7 +152,7 @@ describe('workflow header and progress', () => {
             { type: 'dispatch_error', timestamp: 1010, data: { error: 'no host' } },
         ]);
 
-        expect(container.textContent).toContain('失败');
+        expect(container.textContent).toContain('Failed');
         expect(container.textContent).toContain('Broken Flow');
     });
 });
@@ -210,10 +215,10 @@ describe('agent interactions and protocol cards', () => {
         renderTimeline(interactionEvents());
         await userEvent.click(screen.getByText('Receive'));
 
-        expect(screen.getByText(/协商 \(3 轮\)/)).toBeTruthy();
+        expect(screen.getByText(/Negotiation \(3 rounds\)/)).toBeTruthy();
         expect(screen.queryByText(/why this agent\?/)).toBeNull();
 
-        await userEvent.click(screen.getByText(/协商 \(3 轮\)/));
+        await userEvent.click(screen.getByText(/Negotiation \(3 rounds\)/));
         expect(screen.getByText('why this agent?')).toBeTruthy();
         expect(screen.getByText('because it fits')).toBeTruthy();
         expect(screen.getByText('the agent timed out')).toBeTruthy();
@@ -251,7 +256,7 @@ describe('outputs and failures', () => {
             { type: 'error', timestamp: 1010, data: { step: 'Plan', error: 'planner exploded' } },
         ]);
 
-        expect(screen.getAllByText('失败').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Failed').length).toBeGreaterThan(0);
         // failed steps start expanded, so the error is visible immediately
         expect(screen.getByText('planner exploded')).toBeTruthy();
         await userEvent.click(screen.getByText('Plan'));
@@ -302,7 +307,7 @@ describe('outputs and failures', () => {
             { type: 'step_start', timestamp: Date.now() / 1000 - 65, data: { step: 'Long' } },
         ], { isRunning: true });
 
-        expect(container.textContent).toContain('执行中');
+        expect(container.textContent).toContain('Running');
         expect(container.textContent).toMatch(/1m \d+s/);
     });
 });
