@@ -1178,6 +1178,7 @@ const ExecutionCenter = () => {
                                 events={events}
                                 isDark={isDark}
                                 isRunning={isRunning || isDispatching}
+                                workflowHost={psopStatus?.workflow_host}
                             />
                         ) : (selectedId || nodes.length > 0) ? (
                             <UnifiedWorkflow

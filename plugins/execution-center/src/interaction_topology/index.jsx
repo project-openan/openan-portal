@@ -45,13 +45,15 @@ const agentsOf = (n) => ((n.data?.subtasks && n.data.subtasks.length > 0)
 
 /**
  * Build the interaction star topology:
- *   - The first step that names agents is the "Interaction Center" (交互中心) —
- *     every other agent's messages route through it.
+ *   - The workflow host is the "Interaction Center" (交互中心): the declared
+ *     workflow_host when known, otherwise the agent running a SelfLoop step.
+ *     Only when no host is declared does the first agent step fall back.
  *   - Message counts are derived from agent_request events.
  */
-const buildTopology = (nodes, events) => {
-    const steps = nodes
-        .filter(n => n.type === 'agentNode')
+const buildTopology = (nodes, events, workflowHost) => {
+    const agentNodes = nodes.filter(n => n.type === 'agentNode');
+    const steps = agentNodes
+        .slice()
         .sort((a, b) => stepOrder(a.id) - stepOrder(b.id))
         .map(agentsOf);
 
@@ -62,8 +64,25 @@ const buildTopology = (nodes, events) => {
         }
     });
 
-    const hubAgents = [...new Set(steps.find(names => names.length > 0) || [])];
-    if (hubAgents.length === 0) return { hub: null, hubAgents, others: [], counts };
+    const declaredHost = typeof workflowHost === 'string' ? workflowHost.trim() : '';
+    const selfLoopAgents = [...new Set(
+        agentNodes
+            .filter(n => String(n.data?.type || '').toLowerCase() === 'selfloop')
+            .flatMap(agentsOf)
+    )];
+    let hubAgents = [];
+    let hubSource = null;
+    if (declaredHost) {
+        hubAgents = [declaredHost];
+        hubSource = 'workflow_host';
+    } else if (selfLoopAgents.length > 0) {
+        hubAgents = selfLoopAgents;
+        hubSource = 'selfloop';
+    } else {
+        hubAgents = [...new Set(steps.find(names => names.length > 0) || [])];
+        if (hubAgents.length > 0) hubSource = 'first_step';
+    }
+    if (hubAgents.length === 0) return { hub: null, hubAgents, others: [], counts, hubSource: null };
 
     const seen = new Set(hubAgents);
     const others = [];
@@ -74,12 +93,18 @@ const buildTopology = (nodes, events) => {
         }
     });
 
-    return { hub: hubAgents[0], hubAgents, others, counts };
+    return { hub: hubAgents[0], hubAgents, others, counts, hubSource };
 };
 
-const InteractionTopology = ({ nodes, events, isDark, isRunning }) => {
+const InteractionTopology = ({ nodes, events, isDark, isRunning, workflowHost }) => {
     const { t } = useTranslation('execution-center');
-    const { hub, others, counts } = useMemo(() => buildTopology(nodes, events), [nodes, events]);
+    const { hub, others, counts, hubSource } = useMemo(
+        () => buildTopology(nodes, events, workflowHost),
+        [nodes, events, workflowHost],
+    );
+    const hintKey = hubSource === 'first_step'
+        ? 'execution.interaction_hint_fallback'
+        : 'execution.interaction_hint';
 
     const positions = useMemo(() => {
         const map = {};
@@ -131,7 +156,7 @@ const InteractionTopology = ({ nodes, events, isDark, isRunning }) => {
             {/* hint */}
             <div className={`absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 rounded-full border text-[11px] font-medium backdrop-blur-md whitespace-nowrap
                 ${isDark ? 'bg-zinc-900/70 border-zinc-700 text-zinc-400' : 'bg-white/80 border-slate-200 text-slate-500'}`}>
-                {t('execution.interaction_hint')}
+                {t(hintKey)}
             </div>
 
             {/* hub card */}
