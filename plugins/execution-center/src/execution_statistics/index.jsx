@@ -92,7 +92,7 @@ const ExecutionStatistics = ({ isDark }) => {
     const frequencyRanking = useMemo(() => {
         const counts = {};
         records.forEach(r => {
-            const name = r.psop_name || r.psop_id || 'Unknown';
+            const name = r.psop_name || r.psop_id || t('execution.unknown_workflow');
             counts[name] = (counts[name] || 0) + 1;
         });
 
@@ -100,22 +100,22 @@ const ExecutionStatistics = ({ isDark }) => {
             .map(([name, count]) => ({ name, count }))
             .sort((a, b) => b.count - a.count)
             .slice(0, 10);
-    }, [records]);
+    }, [records, t]);
 
     const workflowList = useMemo(() => {
         const names = new Set();
         records.forEach(r => {
-            names.add(r.psop_name || r.psop_id || 'Unknown');
+            names.add(r.psop_name || r.psop_id || t('execution.unknown_workflow'));
         });
         return Array.from(names);
-    }, [records]);
+    }, [records, t]);
 
     const trendData = useMemo(() => {
         if (!selectedWorkflow) return [];
 
         const monthlyData = {};
         records.forEach(r => {
-            const name = r.psop_name || r.psop_id || 'Unknown';
+            const name = r.psop_name || r.psop_id || t('execution.unknown_workflow');
             if (name !== selectedWorkflow) return;
 
             const date = new Date(r.started_at || r.created_at);
@@ -127,7 +127,7 @@ const ExecutionStatistics = ({ isDark }) => {
             .map(([month, count]) => ({ month, count }))
             .sort((a, b) => a.month.localeCompare(b.month))
             .slice(-12);
-    }, [records, selectedWorkflow]);
+    }, [records, selectedWorkflow, t]);
 
     useEffect(() => {
         if (workflowList.length > 0 && !selectedWorkflow) {

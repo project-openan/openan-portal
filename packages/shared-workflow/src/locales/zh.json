@@ -6,7 +6,13 @@
     "sidebar": {
       "title": "Agent 库",
       "defaultTask": "执行 {{name}} 任务",
-      "searchPlaceholder": "搜索智能体..."
+      "searchPlaceholder": "搜索智能体...",
+      "noDescription": "该智能体暂无描述。"
+    },
+    "stepType": {
+      "selfLoopHint": "SelfLoop：任务在本地处理，不进行 A2A-T 派发",
+      "anySuccessHint": "AnySuccess：任一子任务成功即步骤成功",
+      "allSuccessHint": "AllSuccess：所有子任务成功步骤才成功"
     },
     "toolbar": {
       "back": "返回",
@@ -108,5 +114,8 @@
     "no_subtasks": "未配置子任务",
     "allSuccess": "全成功",
     "anySuccess": "任一成功"
+  },
+  "error": {
+    "parse_failed": "解析工作流数据失败"
   }
 }

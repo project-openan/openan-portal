@@ -49,7 +49,7 @@ test('renders a localized empty state when no agent step is selected', async () 
     expect(cards()).toEqual([]);
 });
 
-test('the first step with agents is the hub and every other agent orbits it', async () => {
+test('without a declared host the first step with agents is the hub and every other agent orbits it', async () => {
     await render({
         nodes: [
             agent('step-2', { agent: 'analyst' }),
@@ -65,10 +65,48 @@ test('the first step with agents is the hub and every other agent orbits it', as
     expect(others.map(text)).toEqual([expect.stringContaining('analyst')]);
     expect(text(others[0])).toContain('1 messages');
     expect(channels()).toHaveLength(1);
-    expect(node.textContent).toContain('All agent messages route through the Interaction Hub');
+    expect(node.textContent).toContain('No workflow host declared; the first step with agents is shown as the hub');
     expect(node.textContent).not.toContain('planner');
     expect(node.textContent).not.toContain('ignored');
     expect(node.querySelector('.animate-pulse')).toBeNull();
+});
+
+test('the SelfLoop workflow host is the hub instead of the first diagnosis step', async () => {
+    await render({
+        nodes: [
+            agent('diagnosis_city1', { type: 'AllSuccess', subtasks: [{ agent: 'SPN Domain Agent City1' }] }),
+            agent('diagnosis_city2', { type: 'AllSuccess', subtasks: [{ agent: 'SPN Domain Agent City2' }] }),
+            agent('merge_analysis', { type: 'SelfLoop', subtasks: [{ agent: 'Host Agent' }] }),
+        ],
+        events: [...messages('SPN Domain Agent City1', 2), ...messages('SPN Domain Agent City2', 1)],
+    });
+    const [hub, ...others] = cards();
+    expect(text(hub)).toContain('Interaction Hub');
+    expect(text(hub)).toContain('Host Agent');
+    expect(others.map(text)).toEqual([
+        expect.stringContaining('SPN Domain Agent City1'),
+        expect.stringContaining('SPN Domain Agent City2'),
+    ]);
+    expect(channels()).toHaveLength(2);
+    expect(node.textContent).toContain('The workflow host is the Interaction Hub; message counts follow execution events');
+});
+
+test('a declared workflow_host wins over the SelfLoop fallback', async () => {
+    await render({
+        workflowHost: 'Transport Workbench Agent',
+        nodes: [
+            agent('diagnosis_city1', { type: 'AllSuccess', subtasks: [{ agent: 'SPN Domain Agent City1' }] }),
+            agent('merge_analysis', { type: 'SelfLoop', subtasks: [{ agent: 'Fallback Host' }] }),
+            agent('summary', { type: 'AllSuccess', subtasks: [{ agent: 'Transport Workbench Agent' }] }),
+        ],
+    });
+    const [hub, ...others] = cards();
+    expect(text(hub)).toContain('Transport Workbench Agent');
+    expect(others.map(text)).toEqual([
+        expect.stringContaining('SPN Domain Agent City1'),
+        expect.stringContaining('Fallback Host'),
+    ]);
+    expect(channels()).toHaveLength(2);
 });
 
 test('satellites are spread evenly and channels follow the theme', async () => {

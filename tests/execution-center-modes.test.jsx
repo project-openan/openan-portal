@@ -519,9 +519,9 @@ describe('history', () => {
 
         expect(api.get).toHaveBeenCalledWith('/rest/v1/orchestrate/execution-records');
         expect(node.textContent).toContain('Alpha Flow');
-        expect(node.textContent).toContain('成功');
-        expect(node.textContent).toContain('失败');
-        expect(node.textContent).toContain('运行中');
+        expect(node.textContent).toContain('Success');
+        expect(node.textContent).toContain('Failed');
+        expect(node.textContent).toContain('Running');
         expect(node.textContent).toContain('archived');
         expect(node.textContent).toContain('agent crashed');
 
@@ -536,6 +536,8 @@ describe('history', () => {
         const alphaRow = () => historyRows().find(row => row.textContent.includes('Alpha Flow'));
         await click(alphaRow().querySelector('button'));
         expect(node.textContent).toContain('Delete Execution Record');
+        expect([...fixedDialog().querySelectorAll('button')].map(item => item.textContent.trim())).toEqual(['Cancel', 'Delete']);
+        expect(node.textContent).not.toContain('COMMON.');
         await act(async () => Simulate.click(fixedDialog().querySelectorAll('button')[0]));
         await flush();
         expect(node.textContent).not.toContain('Delete Execution Record');
@@ -566,7 +568,7 @@ describe('history', () => {
         await flush();
 
         expect(console.error).toHaveBeenCalledWith('Failed to load execution records:', expect.any(Error));
-        expect(node.textContent).toContain('暂无执行记录');
+        expect(node.textContent).toContain('No execution history');
     });
 
     test('a failing history detail is reported to the user', async () => {

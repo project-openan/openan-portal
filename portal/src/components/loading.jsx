@@ -15,10 +15,13 @@
 //    License for the specific language governing permissions and limitations
 //    under the License.
 
+import { useTranslation } from 'react-i18next';
+
 export default function Loading() {
+    const { t } = useTranslation();
     return (
         <div className="h-screen flex items-center justify-center bg-zinc-50 dark:bg-[#09090B]">
-            <div className="text-zinc-400 text-sm animate-pulse">Loading...</div>
+            <div className="text-zinc-400 text-sm animate-pulse">{t('common.loading')}</div>
         </div>
     );
 }

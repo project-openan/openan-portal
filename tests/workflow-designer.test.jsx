@@ -466,7 +466,7 @@ describe('edit mode', () => {
             clientX: 10, clientY: 10,
             dataTransfer: { getData: () => 'not-json', dropEffect: 'copy' },
         });
-        await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('error.parse_failed', expect.any(Error)));
+        await waitFor(() => expect(errorSpy).toHaveBeenCalledWith('Failed to parse workflow data', expect.any(Error)));
         errorSpy.mockRestore();
     });
 

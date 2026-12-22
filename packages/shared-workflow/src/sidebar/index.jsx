@@ -127,7 +127,7 @@ const Sidebar = ({ isDark }) => {
                                         {info.displayName || key}
                                     </div>
                                     <div className="text-xs opacity-90 leading-relaxed">
-                                        {info.description || t('execution.no_description')}
+                                        {info.description || t('workflow.sidebar.noDescription')}
                                     </div>
                                 </div>
                             }

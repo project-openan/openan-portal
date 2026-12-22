@@ -230,7 +230,7 @@ const ExecutionCenter = () => {
                         setAutoScroll(true);
                         setSelectedId('dispatch');
                         setWorkflowSource('retrieved');
-                        setMatchedWorkflows([{ workflow_id: 'dispatch', name: data.data?.workflow || 'Workflow', description: userIntent || '' }]);
+                        setMatchedWorkflows([{ workflow_id: 'dispatch', name: data.data?.workflow || t('execution.workflow_fallback'), description: userIntent || '' }]);
                         break;
                     case 'psop_update':
                         try {
@@ -302,7 +302,7 @@ const ExecutionCenter = () => {
             const workflows = await listWorkflows(api, signal);
             let results = workflows.map(item => ({
                 workflow_id: item.workflow_id,
-                name: item.name || 'Untitled',
+                name: item.name || t('execution.untitled'),
                 tags: item.tags || [],
                 description: item.description,
                 created_at: item.created_at,
@@ -399,7 +399,7 @@ const ExecutionCenter = () => {
             const workflows = await listWorkflows(api, signal);
             setMatchedWorkflows(workflows.map(item => ({
                 workflow_id: item.workflow_id,
-                name: item.name || 'Untitled',
+                name: item.name || t('execution.untitled'),
                 tags: item.tags || [],
                 description: item.description,
                 created_at: item.created_at,
@@ -1055,15 +1055,15 @@ const ExecutionCenter = () => {
                             {isLoadingRecords ? (
                                 <div className="h-full flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-500 py-12">
                                     <Loader size={28} className="animate-spin mb-4" />
-                                    <p className="text-sm font-medium">加载中...</p>
+                <p className="text-sm font-medium">{t('execution.loading')}</p>
                                 </div>
                             ) : executionRecords.length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center text-zinc-400 dark:text-zinc-500 py-12">
                                     <div className="w-16 h-16 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center mb-4">
                                         <History size={28} strokeWidth={1.5} />
                                     </div>
-                                    <p className="text-sm font-medium">暂无执行记录</p>
-                                    <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">执行工作流后将在此保存记录</p>
+                <p className="text-sm font-medium">{t('execution.no_history')}</p>
+                <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">{t('execution.history_empty_hint')}</p>
                                 </div>
                             ) : (
                                 executionRecords.map(record => {
@@ -1074,13 +1074,15 @@ const ExecutionCenter = () => {
                                             : record.status === 'running'
                                                 ? 'bg-blue-500 animate-pulse'
                                                 : 'bg-zinc-400';
-                                    const statusLabel = record.status === 'success'
-                                        ? '成功'
-                                        : record.status === 'failed'
-                                            ? '失败'
-                                            : record.status === 'running'
-                                                ? '运行中'
-                                                : record.status || '未知';
+                                const statusLabel = record.status === 'success'
+                                    ? t('execution.status_success')
+                                    : record.status === 'failed'
+                                        ? t('execution.status_failed')
+                                        : record.status === 'running'
+                                            ? t('execution.status_running')
+                                            : record.status === 'stopped'
+                                                ? t('execution.status_stopped')
+                                                : record.status || t('execution.status_unknown');
                                     const isSelected = selectedExecutionId === record.execution_id;
                                     return (
                                         <div
@@ -1178,6 +1180,7 @@ const ExecutionCenter = () => {
                                 events={events}
                                 isDark={isDark}
                                 isRunning={isRunning || isDispatching}
+                                workflowHost={psopStatus?.workflow_host}
                             />
                         ) : (selectedId || nodes.length > 0) ? (
                             <UnifiedWorkflow
@@ -1264,7 +1267,9 @@ const ExecutionCenter = () => {
                             <div>
                                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-white">{t('execution.interaction')}</h3>
                                 <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                                    {events.length > 0 ? `${events.length} 条事件` : '等待执行'}
+                                    {events.length > 0
+                                        ? t('execution.event_count', { count: events.length })
+                                        : t('execution.waiting_execution')}
                                 </p>
                             </div>
                         </div>
@@ -1324,13 +1329,13 @@ const ExecutionCenter = () => {
                                     }}
                                     className="flex-1 px-6 py-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-bold text-xs uppercase tracking-widest hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-all"
                                 >
-                                    {t('common.cancel')}
+                                    {t('common.cancel', { ns: 'translation' })}
                                 </button>
                                 <button
                                     onClick={handleDeleteRecord}
                                     className="flex-1 px-6 py-3 rounded-xl bg-red-500 text-white font-bold text-xs uppercase tracking-widest hover:bg-red-600 shadow-lg shadow-red-500/20 active:scale-95 transition-all"
                                 >
-                                    {t('common.delete')}
+                                    {t('common.delete', { ns: 'translation' })}
                                 </button>
                             </div>
                         </div>
@@ -1391,7 +1396,7 @@ const ExecutionCenter = () => {
                                 onClick={() => setShowSelectionDialog(false)}
                                 className={`text-sm font-bold py-3 px-6 rounded-2xl transition-all mx-auto ${isDark ? 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800' : 'text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100'}`}
                             >
-                                {t('common.cancel')}
+                                {t('common.cancel', { ns: 'translation' })}
                             </button>
                         </div>
                     </div>

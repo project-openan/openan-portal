@@ -85,7 +85,7 @@ const styles = {
 };
 
 export default function SkillCenter() {
-    const { i18n } = useTranslation();
+    const { i18n, t } = useTranslation('skill-center');
     const frameRef = useRef(null);
     const [initialLang] = useState(() => (i18n.language || 'zh').startsWith('en') ? 'en' : 'zh');
     const [ready, setReady] = useState(false);
@@ -126,7 +126,7 @@ export default function SkillCenter() {
                 <div style={styles.loading}>
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                         <div style={styles.spinner} />
-                        <div style={styles.text}>LOADING SKILL CENTER</div>
+                        <div style={styles.text}>{t('skills.loading')}</div>
                     </div>
                 </div>
             )}

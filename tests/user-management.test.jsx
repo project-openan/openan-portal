@@ -68,7 +68,7 @@ test('a failed listing shows the backend detail', async () => {
 test('an unshaped failure falls back to the localized error', async () => {
     listUsers.mockRejectedValueOnce(new Error('boom'));
     renderPage();
-    await waitFor(() => expect(screen.getByText('users.load_error')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Failed to load users')).toBeTruthy());
 });
 
 test('creating a user posts the payload and refreshes the list', async () => {
