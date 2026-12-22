@@ -1325,13 +1325,13 @@ const ExecutionCenter = () => {
                                     }}
                                     className="flex-1 px-6 py-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 font-bold text-xs uppercase tracking-widest hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-all"
                                 >
-                                    {t('common.cancel')}
+                                    {t('common.cancel', { ns: 'translation' })}
                                 </button>
                                 <button
                                     onClick={handleDeleteRecord}
                                     className="flex-1 px-6 py-3 rounded-xl bg-red-500 text-white font-bold text-xs uppercase tracking-widest hover:bg-red-600 shadow-lg shadow-red-500/20 active:scale-95 transition-all"
                                 >
-                                    {t('common.delete')}
+                                    {t('common.delete', { ns: 'translation' })}
                                 </button>
                             </div>
                         </div>
@@ -1392,7 +1392,7 @@ const ExecutionCenter = () => {
                                 onClick={() => setShowSelectionDialog(false)}
                                 className={`text-sm font-bold py-3 px-6 rounded-2xl transition-all mx-auto ${isDark ? 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800' : 'text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100'}`}
                             >
-                                {t('common.cancel')}
+                                {t('common.cancel', { ns: 'translation' })}
                             </button>
                         </div>
                     </div>

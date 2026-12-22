@@ -536,6 +536,8 @@ describe('history', () => {
         const alphaRow = () => historyRows().find(row => row.textContent.includes('Alpha Flow'));
         await click(alphaRow().querySelector('button'));
         expect(node.textContent).toContain('Delete Execution Record');
+        expect([...fixedDialog().querySelectorAll('button')].map(item => item.textContent.trim())).toEqual(['Cancel', 'Delete']);
+        expect(node.textContent).not.toContain('COMMON.');
         await act(async () => Simulate.click(fixedDialog().querySelectorAll('button')[0]));
         await flush();
         expect(node.textContent).not.toContain('Delete Execution Record');
