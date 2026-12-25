@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Fails when package-lock.json resolves a package below its security floor, so a regenerated lock cannot fall back to a release with
-// published advisories. The floors cover the 26-winter security test (openan-portal#90) and the Module Federation build-tool advisories
-// reported in openan-portal#115; raise a floor when a newer advisory is fixed. Usage: node scripts/check-dependency-floors.mjs [package-lock.json]
+// published advisories. The floors cover the 26-winter security test (openan-portal#90), the Module Federation build-tool advisories
+// reported in openan-portal#115 and the axios (GHSA-6746-99mh-37fc, GHSA-26pv-57r2-4g6r) and es-toolkit (GHSA-mc5p-3gj7-h877)
+// advisories; raise a floor when a newer advisory is fixed. Usage: node scripts/check-dependency-floors.mjs [package-lock.json]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const FLOORS = {
-    axios: '1.20.0',
+    axios: '1.22.0',
+    'es-toolkit': '1.53.1',
     'postcss-selector-parser': '6.1.5',
     'js-yaml': '4.3.2',
     'follow-redirects': '1.16.3',
