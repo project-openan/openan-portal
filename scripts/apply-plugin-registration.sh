@@ -63,7 +63,7 @@ if len(objects) != len(ids) or any(plugin_id not in ids for plugin_id in bundles
     new_src = src[:match.start()] + '[' + ','.join(objects) + ']' + src[match.end():]
 else:
     new_src = src
-new_src = new_src.replace('"Observation Center":`可观测中心`', '"Observation Center":`观测中心`')
+new_src = new_src.replace('"Observability Center":`可观测中心`', '"Observability Center":`观测中心`')
 
 new_index = index_src
 if app_url:

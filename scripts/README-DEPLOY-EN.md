@@ -15,7 +15,7 @@ Registry plugin 0.3.0 supports agent registration and operation logs. Creating u
 
 Guest browsing is off by default. Set `auth.guest.allowed=true` in the center's `etc/conf/server.properties` and restart only where anonymous access to internal data is acceptable. This enables anonymous reads on supported internal endpoints even before a visitor selects guest mode. Writes, execution, dispatch and administrator actions still require authorization.
 
-The release build preserves the component's `portal/public/plugins/observation-center/mock-collab-tasks.json` for observation plugin 1.22.3. If absent, the build supplies one synthetic task labelled `[Demo]` and hashes the file in the release inventory. For live data, set `window.__OPENAN_OBS_DATA_URL__` to a compatible task feed before loading the plugin.
+The release build preserves the component's `portal/public/plugins/observation-center/mock-collab-tasks.json` for observability plugin 1.22.3. If absent, the build supplies one synthetic task labelled `[Demo]` and hashes the file in the release inventory. For live data, set `window.__OPENAN_OBS_DATA_URL__` to a compatible task feed before loading the plugin.
 
 ## Package Contents
 
@@ -39,7 +39,7 @@ The release build preserves the component's `portal/public/plugins/observation-c
 |---|---|---|
 | `/api/orchestrate/`, `/rest/v1/orchestrate/` | `127.0.0.1:5001` | Orchestration Center FastAPI |
 | `/api/registry-center/`, `/api/registry/` | `127.0.0.1:5000` | Registry Center FastAPI |
-| `/api/observe/` (read-only GET/HEAD) | `127.0.0.1:5002` | Observation Center (optional; returns 502 when absent) |
+| `/api/observe/` (read-only GET/HEAD) | `127.0.0.1:5002` | Observability Center (optional; returns 502 when absent) |
 
 > Without backends the Portal still opens; the corresponding plugin panels just show empty data / errors. Deploying the Orchestration backend (5001) alone enables "Orchestration Center + Execution Center".
 
@@ -71,7 +71,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9003/api/orchestrate/r
 # After signing in through the Portal (or with an authenticated client), the same URL should return 200 JSON.
 ```
 
-Open `http://<server-ip>:9003/` in a browser. The default bundle plugins are Registry Center, Orchestration Center (Workflow Management / Workflow Builder), Observation Center (including third-party observability), Virtual Showroom, Scenario Showcase and AN Ontology; Execution Center and Skill Center are built in. Deliver every enabled artifact. Skill Center is marked as demo data. The obsolete `ontology-demo` must not be re-registered.
+Open `http://<server-ip>:9003/` in a browser. The default bundle plugins are Registry Center, Orchestration Center (Workflow Management / Workflow Builder), Observability Center (including third-party observability), Virtual Showroom, Scenario Showcase and AN Ontology; Execution Center and Skill Center are built in. Deliver every enabled artifact. Skill Center is marked as demo data. The obsolete `ontology-demo` must not be re-registered.
 
 ## Rollback
 
@@ -94,7 +94,7 @@ npm ci
 npm run plugins:install -- registry-center=../registry-center/registry-center-web/dist-plugin orchestration-center=../orchestration-center/workflow-designer/dist-plugin
 npm run plugins:install -- virtual-showroom=../openan-demo/portal-plugins/virtual-showroom/dist-plugin
 npm run integrations:build
-# Set appUrl in integrations/dist-plugin/an-ontology/config.json. The default delivery keeps the full observation-center 1.22.3 bundle; the observation adapter is optional.
+# Set appUrl in integrations/dist-plugin/an-ontology/config.json. The default delivery keeps the full observation-center 1.22.3 bundle; the observability adapter is optional.
 npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
 npm run build:release  # checks required plugins first, then builds portal/dist/
 npm run verify:release # serves the build and checks all six plugin routes/assets over HTTP

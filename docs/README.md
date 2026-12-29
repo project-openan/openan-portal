@@ -11,7 +11,7 @@ Current release: **v1.2.0** (Winter 2026). Documentation reviewed on 2026-12-16 
 | [Bundle loading](./OpenAN-Portal-Bundle-Loading.md) | Plugin developers, release engineers | UMD artifact contract, local and remote loading, registration, validation, release checks |
 | [Deployment](./OpenAN-Portal-Deployment.md) | Deployment engineers, operators | Build and artifact installation, nginx/container deployment, verification, update and rollback |
 | [Standalone deployment package](../scripts/README-DEPLOY.md) ([English](../scripts/README-DEPLOY-EN.md)) | Deployment engineers | Files and commands shipped with the release tarball |
-| [Component adapter setup](../integrations/README.md) | Integrators | Observation Center and AN Ontology adapter build, configuration and security boundaries |
+| [Component adapter setup](../integrations/README.md) | Integrators | Observability Center and AN Ontology adapter build, configuration and security boundaries |
 | [Hello Portal example](../plugins/hello-portal/README.md) | Plugin developers | Minimal source-plugin reference |
 
 Project overview, quick start, plugin manifest and PortalContext: [README.md](../README.md) ([中文](../README_zh.md)).

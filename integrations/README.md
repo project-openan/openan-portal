@@ -11,7 +11,7 @@ npm run integrations:build
 # Configure integrations/dist-plugin/an-ontology/config.json before installing:
 # { "appUrl": "https://ontology.example.org/" }
 # The default delivery keeps the committed observation-center 1.22.3 plugin;
-# the observation adapter below is an optional replacement, not installed by default.
+# the observability adapter below is an optional replacement, not installed by default.
 # Optional native demo UI: integrations/dist-plugin/observation-center/config.json
 # { "appUrl": "https://observation-demo.example.org/" }
 npm run plugins:install -- an-ontology=integrations/dist-plugin/an-ontology
@@ -28,7 +28,7 @@ post-deployment configuration edit, regenerate the release inventory and rebuild
 The default delivery keeps the committed `observation-center` v1.22.3 bundle
 from its component repository, alongside `registry-center`, `orchestration-center`,
 `virtual-showroom` and `scenario-showcase`. Only the AN ontology adapter is
-installed from `integrations/` by default; the observation adapter is an optional
+installed from `integrations/` by default; the observability adapter is an optional
 replacement that does not provide `/observation/third-party`. `npm run build:release`
 validates all six enabled bundles; these adapters do not bypass missing third-party
 artifacts or certify backend availability.
@@ -37,13 +37,13 @@ The manifests under `integrations/<id>/plugin.manifest.json` are the source for
 adapter builds. Installing an adapter replaces the matching directory under
 `portal/public/plugins/`, including its version and routes. The committed
 `an-ontology` v1.1.0 matches this source (`/an-ontology`, `keepMounted: true`,
-`config.json`); installing the observation adapter would replace the full
+`config.json`); installing the observability adapter would replace the full
 v1.22.3 plugin and fail the `/observation/third-party` required route unless the
 release registry and documentation are changed explicitly.
 
-## Observation / 观测
+## Observability / 可观测
 
-Source contract: [GitCode observation-center](https://gitcode.com/OpenAN/observation-center),
+Source contract: [GitCode observability-center](https://gitcode.com/OpenAN/observability-center),
 verified against `7fa64877328d2a539889716d52a61d39452b2bf6`.
 
 Start the existing service on 5002 using its own instructions. For Vite dev and
@@ -60,11 +60,11 @@ preview, set `OBSERVATION_URL` in the process environment before starting Vite
   engine notification channels. This live view does not claim an SSE topology
   animation or a full trace replay editor.
 - Up to 200 recent interactions are rendered. Full history remains owned by
-  the observation service / its configured Langfuse backend.
+  the observability service / its configured Langfuse backend.
 
 观测服务未配置 Langfuse 时仍能展示它的内存实时上报数据；历史持久化能力取决于服务端。
 Portal gateway denies non-GET/HEAD requests; agents ingest directly into the
-observation service through its separately managed network boundary.
+observability service through its separately managed network boundary.
 
 The optional `observation-center/config.json` points to the component's original
 `observation-web` UI on a dedicated browser-reachable origin. “Native replay

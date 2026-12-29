@@ -303,7 +303,7 @@ async function loadBundle(entryCfg, signal) {
             'Ontology': '本体中心',
             'Ontology Center': '本体中心',
             'AN Ontology': 'AN 本体',
-            'Observation Center': '可观测中心',
+            'Observability Center': '可观测中心',
             'Third-party Observability': '三方可观测',
         };
         // Namespace-style keys (contain ':') cannot resolve without the plugin's

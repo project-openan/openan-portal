@@ -27,7 +27,7 @@ Registry plugin 0.3.0 supports agent registration and operation logs. Creating u
 
 Guest browsing is off by default. Set `auth.guest.allowed=true` in the center's `etc/conf/server.properties` and restart only where anonymous access to internal data is acceptable. This enables anonymous reads on supported internal endpoints even before a visitor selects guest mode. Writes, execution, dispatch and administrator actions still require authorization.
 
-The release build preserves the component's `portal/public/plugins/observation-center/mock-collab-tasks.json` for observation plugin 1.22.3. If absent, the build supplies one synthetic task labelled `[Demo]` and hashes the file in the release inventory. For live data, set `window.__OPENAN_OBS_DATA_URL__` to a compatible task feed before loading the plugin.
+The release build preserves the component's `portal/public/plugins/observation-center/mock-collab-tasks.json` for observability plugin 1.22.3. If absent, the build supplies one synthetic task labelled `[Demo]` and hashes the file in the release inventory. For live data, set `window.__OPENAN_OBS_DATA_URL__` to a compatible task feed before loading the plugin.
 
 ## Quick start
 
@@ -49,7 +49,7 @@ npm -w @openan-plugins/execution-center run dev
 
 The full Portal proxies `/api/orchestrate` to the orchestration center (`:5001`),
 `/api/registry-center` (legacy `/api/registry`) to the registry center (`:5000`),
-and read-only `/api/observe` to the observation center (`:5002`). Override the
+and read-only `/api/observe` to the Observability Center (`:5002`). Override the
 upstreams with `BACKEND_URL`, `REGISTRY_URL` and `OBSERVATION_URL`. Without the
 backends the shell still opens; plugin panels show empty or error states.
 
@@ -70,7 +70,7 @@ backends the shell still opens; plugin panels show empty or error states.
 | [Component parity and native page contract](./docs/Component-Parity.md) | How component pages map into the Portal and how they are accepted |
 | [Bundle loading](./docs/OpenAN-Portal-Bundle-Loading.md) | UMD artifact format, local/remote loading, registration, validation |
 | [Deployment](./docs/OpenAN-Portal-Deployment.md) · [deploy package](./scripts/README-DEPLOY-EN.md) | Build, install, nginx/container deployment, verification, rollback |
-| [Component adapter setup](./integrations/README.md) | Observation Center and AN Ontology iframe adapters |
+| [Component adapter setup](./integrations/README.md) | Observability Center and AN Ontology iframe adapters |
 
 The documents in `docs/` with a 2026-08 date (`OpenAN-Portal-Design.md`,
 `OpenAN-Portal-Remote-Loading.md`, `OpenAN-Portal-PPT.md`,
@@ -297,7 +297,7 @@ deployment. See [Bundle loading](./docs/OpenAN-Portal-Bundle-Loading.md) and
 npm ci
 npm run lint                 # ESLint
 npm test                     # Vitest + v8 coverage; 95% line threshold
-npm run integrations:build   # build observation/ontology adapters to integrations/dist-plugin
+npm run integrations:build   # build observability/ontology adapters to integrations/dist-plugin
 npm run plugins:validate     # validate enabled bundles; writes plugins.release.json / plugins.enabled
 npm run build                # build shell + source plugins into portal/dist (no bundle validation)
 npm run build:release        # plugins:validate, then build; required for release and Docker

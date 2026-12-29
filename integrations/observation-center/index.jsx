@@ -65,7 +65,7 @@ function usePolling(load, automatic, revision) {
 }
 
 const text = {
-    en: { title: 'Observation Center', refresh: 'Refresh', auto: 'Refresh every 5 seconds', sessions: 'Sessions', empty: 'No sessions reported', select: 'Select a session', loading: 'Loading…', status: 'Status', started: 'Started', session: 'Session', topology: 'Topology', nodes: 'Nodes', edges: 'Edges', metrics: 'Metrics', interactions: 'Interactions', latest: 'Showing the latest 200 interactions', details: 'Details', hint: 'Read-only observation data from the observation service. No workflow is started by this page.', failed: 'Observation request failed; displayed data may be stale.' },
+    en: { title: 'Observability Center', refresh: 'Refresh', auto: 'Refresh every 5 seconds', sessions: 'Sessions', empty: 'No sessions reported', select: 'Select a session', loading: 'Loading…', status: 'Status', started: 'Started', session: 'Session', topology: 'Topology', nodes: 'Nodes', edges: 'Edges', metrics: 'Metrics', interactions: 'Interactions', latest: 'Showing the latest 200 interactions', details: 'Details', hint: 'Read-only observability data from the observability service. No workflow is started by this page.', failed: 'Observability request failed; displayed data may be stale.' },
     zh: { title: '可观测中心', refresh: '刷新', auto: '每 5 秒刷新', sessions: '会话', empty: '暂无上报的会话', select: '请选择会话', loading: '加载中…', status: '状态', started: '开始时间', session: '会话', topology: '拓扑', nodes: '节点', edges: '连线', metrics: '指标', interactions: '交互记录', latest: '展示最近 200 条交互记录', details: '详情', hint: '只读展示观测服务中的真实数据，不会启动工作流。', failed: '观测请求失败；当前展示的数据可能已过期。' },
 };
 

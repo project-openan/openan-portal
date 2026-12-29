@@ -218,7 +218,7 @@ python3 scripts/verify-release.py portal/dist --url https://portal.example.org
 - `npm test`、`npm run verify:release` 与 `npm run test:browser` 验证壳层、源码插件、适配器、六插件发布路由/资产与受控 HTTP fixture；不替代真实业务后端、真实身份/TLS 配置和真实 Agent 执行的端到端验收。
 - 观测适配器与 AN 本体编辑器目前没有与 Portal 共用的后端鉴权协议。Portal 登录不是它们的服务端访问控制；生产环境须由受控网关/网络 ACL 保护，并为编辑器配置 `frame-ancestors`。不要把 Portal cookie/token 拼入 iframe URL。
 - 技能中心当前使用样例数据，不能据此判断技能库服务已实现；观测原生回放使用演示数据，实时监控须单独验证真实服务。
-- 默认交付固定为：编排中心 v0.5.0（含 `/orchestration-builder`）、观测中心 v1.22.3（observation-center v1.0.0；含 `/observation/third-party`）、AN 本体 v1.1.0（`/an-ontology`，读取 `config.json`）；组件升级后须按 [组件原生页面契约](./Component-Parity.md) 重新构建并安装，再执行 `build:release` 与 `verify:release`。`integrations/observation-center` v0.1.0 是可选替代，默认不要安装。
+- 默认交付固定为：编排中心 v0.5.0（含 `/orchestration-builder`）、观测中心 v1.22.3（observability-center v1.0.0；含 `/observation/third-party`）、AN 本体 v1.1.0（`/an-ontology`，读取 `config.json`）；组件升级后须按 [组件原生页面契约](./Component-Parity.md) 重新构建并安装，再执行 `build:release` 与 `verify:release`。`integrations/observation-center` v0.1.0 是可选替代，默认不要安装。
 
 ---
 

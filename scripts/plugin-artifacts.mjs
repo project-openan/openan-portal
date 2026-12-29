@@ -98,7 +98,7 @@ export async function validateArtifacts(root = workspace) {
 // Supply one clearly labelled example for a full observation-center bundle when
 // the component did not ship its own dataset. The component's own dataset always
 // wins, including on subsequent builds. The full bundle is recognized by its
-// third-party observability route; the optional observation adapter lacks it.
+// third-party observability route; the optional observability adapter lacks it.
 export async function prepareObservationDemo(root = workspace) {
     const relative = 'portal/public/plugins/observation-center';
     const directory = path.join(root, relative);
