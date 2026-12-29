@@ -48,8 +48,16 @@ test('a nested old copy counts too', () => {
 });
 
 test('a pre-release of the floor in the lock is reported', () => {
-    expect(checkFloors(lockWith({ ...FIXED, 'node_modules/axios': '1.20.0-beta.1' })))
-        .toEqual(['node_modules/axios is 1.20.0-beta.1, below the floor 1.20.0']);
+    expect(checkFloors(lockWith({ ...FIXED, 'node_modules/axios': '1.22.0-beta.1' })))
+        .toEqual(['node_modules/axios is 1.22.0-beta.1, below the floor 1.22.0']);
+});
+
+test('axios 1.21 and es-toolkit before 1.53.1 still have advisories and are reported', () => {
+    // GHSA-26pv-57r2-4g6r (axios allowAbsoluteUrls bypass) is fixed in 1.22.0; GHSA-mc5p-3gj7-h877 (es-toolkit compat template) in 1.53.1
+    expect(checkFloors(lockWith({ ...FIXED, 'node_modules/axios': '1.21.0' })))
+        .toEqual(['node_modules/axios is 1.21.0, below the floor 1.22.0']);
+    expect(checkFloors(lockWith({ ...FIXED, 'node_modules/recharts/node_modules/es-toolkit': '1.52.0' })))
+        .toEqual(['node_modules/recharts/node_modules/es-toolkit is 1.52.0, below the floor 1.53.1']);
 });
 
 test('a package missing from the lock is reported with where to change the floors', () => {
