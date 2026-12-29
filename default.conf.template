@@ -12,7 +12,7 @@
 #                 (default: http://orchestration-center:5001)
 #   REGISTRY_URL  Registry Center backend base URL
 #                 (default: http://registry-center:5000)
-#   OBSERVATION_UPSTREAM  Observation Center scheme://host:port, derived from
+#   OBSERVATION_UPSTREAM  Observability Center scheme://host:port, derived from
 #                 OBSERVATION_URL (default: http://observation-center:5002)
 #   OBSERVATION_RESOLVER  nameservers used to resolve it (from resolv.conf)
 #
@@ -89,7 +89,7 @@ server {
         proxy_read_timeout 300s;
     }
 
-    # Read-only observation adapter. Do not expose unauthenticated ingestion
+    # Read-only observability adapter. Do not expose unauthenticated ingestion
     # POST endpoints through the Portal's presentation gateway.
     # The backend is optional: resolve it per request so nginx still starts
     # when it does not exist (this route then returns 502). `set` must come

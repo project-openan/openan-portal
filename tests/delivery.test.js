@@ -206,7 +206,7 @@ test('a clean release has a demo without replacing supplied observation data', a
     expect(await fs.readFile(file, 'utf8')).toBe('custom data');
 });
 
-test('an observation adapter without the third-party page gets no full-bundle demo', async () => {
+test('an observability adapter without the third-party page gets no full-bundle demo', async () => {
     const { directory, manifest } = await artifact('observation-center');
     await fs.writeFile(path.join(temp, 'portal/bundled-plugins.json'), JSON.stringify([{ id: manifest.id, entry: '/plugins/observation-center' }]));
     await prepareObservationDemo(temp);

@@ -1,15 +1,15 @@
 {
   "id": "observation-center",
-  "name": "Observation Center",
+  "name": "Observability Center",
   "version": "1.22.3",
   "menu": [
     {
       "id": "metrics-observation",
-      "labelKey": "Observation Center",
+      "labelKey": "Observability Center",
       "order": 7,
       "route": "/observation",
       "iconName": "Gauge",
-      "group": "Observation Center"
+      "group": "Observability Center"
     },
     {
       "id": "third-party-observability",
@@ -17,7 +17,7 @@
       "order": 8,
       "route": "/observation/third-party",
       "iconName": "Monitor",
-      "group": "Observation Center"
+      "group": "Observability Center"
     }
   ],
   "routes": [

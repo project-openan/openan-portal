@@ -27,7 +27,7 @@ test.each(['observation-center', 'an-ontology'])('%s UMD exports a real componen
     const Component = context[`__OPENAN_PLUGIN__${id.replaceAll('-', '_')}`];
     expect(typeof Component).toBe('function');
     const html = renderToStaticMarkup(React.createElement(PortalSDK.PortalProvider, { value: { api: {}, theme: { isDark: true } } }, React.createElement(Component)));
-    expect(html).toContain('data-dark="true"'); expect(html).toContain(id === 'an-ontology' ? 'Ontology T-Box Editor' : 'Observation Center');
+    expect(html).toContain('data-dark="true"'); expect(html).toContain(id === 'an-ontology' ? 'Ontology T-Box Editor' : 'Observability Center');
 });
 test('rebuilding preserves operator configuration in the output sidecar', async () => {
     const config = path.join(output, 'an-ontology/config.json');

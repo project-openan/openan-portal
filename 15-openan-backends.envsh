@@ -28,7 +28,7 @@ export REGISTRY_URL="${REGISTRY_URL:-${REGISTRY_SCHEME}://${REGISTRY_HOST}:${REG
 export BACKEND_URL="${BACKEND_URL:-${BACKEND_SCHEME}://${BACKEND_HOST}:${BACKEND_PORT}}"
 export OBSERVATION_URL="${OBSERVATION_URL:-${OBSERVATION_SCHEME}://${OBSERVATION_HOST}:${OBSERVATION_PORT}}"
 
-# The observation backend is optional, so default.conf.template proxies to it
+# The observability backend is optional, so default.conf.template proxies to it
 # through a variable that nginx resolves per request. A missing backend then
 # fails only /api/observe/ (502) instead of stopping nginx at startup, which is
 # what a static proxy_pass to an unresolvable host does.

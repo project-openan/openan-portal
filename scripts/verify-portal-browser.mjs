@@ -67,7 +67,7 @@ try {
     unauthorized = false;
     await page.goto(url + '/an-ontology');
     await page.locator('iframe').waitFor();
-    await page.getByRole('navigation').getByRole('button', { name: 'Observation Center', exact: true }).click();
+    await page.getByRole('navigation').getByRole('button', { name: 'Observability Center', exact: true }).click();
     await page.waitForURL('**/observation');
     await page.getByRole('navigation').getByRole('button', { name: 'AN Ontology', exact: true }).first().click();
     await page.getByRole('navigation').getByRole('button', { name: 'AN Ontology', exact: true }).last().click();
